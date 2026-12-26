@@ -688,10 +688,23 @@ private fun DishIcon(icon: String, size: androidx.compose.ui.unit.Dp = 40.dp) {
         val symbolSize = with(LocalDensity.current) { (size * .72f).toSp() }
         Text(icon, fontSize = symbolSize, lineHeight = symbolSize, style = shadowedEmoji(size * .045f))
     } else {
-        val context = LocalContext.current
-        val pixels = with(LocalDensity.current) { (size / .85f).roundToPx() }
-        val bitmap = remember(context, image.first, pixels) { context.dishArtwork(image.first, pixels).asImageBitmap() }
-        Image(bitmap, image.second, Modifier.requiredSize(size / .85f))
+        Artwork(image.first, image.second, size)
+    }
+}
+
+@Composable
+private fun Artwork(drawable: Int, description: String?, size: androidx.compose.ui.unit.Dp) {
+    val context = LocalContext.current
+    val pixels = with(LocalDensity.current) { (size / .85f).roundToPx() }
+    val bitmap = remember(context, drawable, pixels) { context.dishArtwork(drawable, pixels).asImageBitmap() }
+    Image(bitmap, description, Modifier.requiredSize(size / .85f))
+}
+
+@Composable
+private fun MenuLabelRow(label: MenuLabel) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Artwork(label.drawable, null, 20.dp)
+        Text(label.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -711,7 +724,7 @@ private fun MealPrice(meal: Meal) {
 
 @Composable
 private fun MealBadges(meal: Meal) {
-    val labels = meal.badges
+    val labels = meal.menuLabels
     if (labels.isEmpty()) return
     Surface(
         modifier = Modifier.padding(top = 4.dp),
@@ -719,8 +732,9 @@ private fun MealBadges(meal: Meal) {
         color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f),
         contentColor = MaterialTheme.colorScheme.tertiary
     ) {
-        Text(labels, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelLarge)
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEach { MenuLabelRow(it) }
+        }
     }
 }
 
@@ -729,7 +743,6 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
     val badges = meal.menuLabels
     if (badges.isEmpty()) return
     val badgeSize = if (badges.size > 2) 20.dp else 26.dp
-    val labels = badges.map { it.substringAfter(' ') }
     var expanded by remember(meal.title) { mutableStateOf(false) }
     Box(modifier) {
         Column(Modifier.clickable(
@@ -738,7 +751,7 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
             onClickLabel = "Menükennzeichen anzeigen",
             role = androidx.compose.ui.semantics.Role.Button
         ) { expanded = true }
-            .semantics { contentDescription = labels.joinToString() },
+            .semantics { contentDescription = badges.joinToString { it.title } },
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             if (badges.size > 2) Box(Modifier.size(badgeSize)
@@ -750,9 +763,7 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
             }
             badges.take(2).asReversed().forEach { label ->
                 Box(Modifier.size(badgeSize), contentAlignment = Alignment.Center) {
-                    val size = with(LocalDensity.current) { (badgeSize * .76f).toSp() }
-                    Text(label.substringBefore(' '), fontSize = size, lineHeight = size * 1.15f,
-                        style = shadowedEmoji(1.6.dp))
+                    Artwork(label.drawable, null, badgeSize * .76f)
                 }
             }
         }
@@ -771,9 +782,7 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    badges.forEach { entry ->
-                        Text(entry, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    }
+                    badges.forEach { MenuLabelRow(it) }
                 }
             }
         }

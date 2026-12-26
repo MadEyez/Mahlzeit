@@ -14,14 +14,14 @@
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Startbildschirm mit den Widgets „Heute“ und „Heute und morgen“">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Essenspreise pro Konto einschalten">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Heute vor der ersten Bestellung im dunklen Design">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Bestellung vor dem Absenden mit Preis und Kennzeichen für Rind und Schwein prüfen">
 </p>
 
 ## Funktionen
 
 - **Wochenplan & Heute-Karte:** Aktuelle Woche per Wischen oder Pfeilen durchblättern, mit hervorgehobener blauer Heute-Karte, Wochentagsfilter pro Konto und „Nur gebucht“.
 - **Bestellen, umbuchen & stornieren:** Verbindliche Änderungen erst nach ausdrücklicher Bestätigung mit Konto, Datum, Gericht und — sofern meinIBS ihn liefert — dem Essenspreis.
-- **Gerichte auf einen Blick:** 48 eigene 3D-Essensmotive (manuell änderbar), antippbare Menükennzeichen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*) sowie Bewertung per Herz bzw. Daumen runter.
+- **Gerichte auf einen Blick:** Wähle aus 53 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
 - **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen nur gespeicherte Daten, ohne Preise oder Guthaben.
 - **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
 - **Mehrere Konten & Offline-Archiv:** Beliebige Konten mit eigenen Anzeigenamen, optional verschlüsselte Anmeldung im Android Keystore, Archiv-Import vergangener Wochen und Warnung bei Daten älter als 48 Stunden.

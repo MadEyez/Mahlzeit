@@ -3,17 +3,23 @@ package org.mensaplan.app
 import java.text.Normalizer
 
 private val marker = Regex("""(?:«|<<)\s*([VGRSF](?:\s*[,/+]\s*[VGRSF])*)\s*(?:»|>>)""")
-private val labels = mapOf('V' to "🌱 Vegetarisch", 'G' to "🐔 Geflügel", 'R' to "🐄 Rind",
-    'S' to "🐖 Schwein", 'F' to "🐟 Fisch")
+internal enum class MenuLabel(val code: Char, val title: String, val drawable: Int) {
+    VEGETARIAN('V', "Vegetarisch", R.drawable.menu_sprout),
+    POULTRY('G', "Geflügel", R.drawable.menu_chicken),
+    BEEF('R', "Rind", R.drawable.menu_cow),
+    PORK('S', "Schwein", R.drawable.menu_pig),
+    FISH('F', "Fisch", R.drawable.menu_fish)
+}
 
-val Meal.menuLabels: List<String> get() {
+private val labels = MenuLabel.entries.associateBy { it.code }
+
+internal val Meal.menuLabels: List<MenuLabel> get() {
     val codes = marker.findAll(title).flatMap { it.groupValues[1].asSequence() }.toMutableSet()
     // A vegetarian side does not make the entire meal vegetarian.
     if (codes.any { it in "GRSF" }) codes.remove('V')
     return codes.mapNotNull(labels::get)
 }
 
-val Meal.badges get() = menuLabels.joinToString(" · ")
 private val Meal.originalDisplay get() = marker.replace(title, "").trim().replace(Regex(""" +,"""), ",").replace(Regex(""" {2,}"""), " ").replaceFirst(Regex(",\\s*"), ",\n")
 private val toppingLabel = Regex("""(?i)\b(?:tages)?topping\b[\s,:;]*(?:heute\b[\s,:;]*)?""")
 val Meal.display: String get() {
@@ -38,22 +44,20 @@ private val foods = listOf(
     "🥐" to Regex("(?:croissants?)\\b"),
     "🍣" to Regex("(?:sushi|maki)\\b"),
     "stew" to Regex("(?:suppen?|ragout)\\b"),
-    "🍚" to Regex("(?:risotto|paella|reisauflauf|reisgericht)\\b"),
-    "🧇" to Regex("(?:waffeln?)\\b"),
-    "🥧" to Regex("(?:strudel|quiche|(?<!reibe)kuchen|tarte)\\b"),
-    "🍮" to Regex("(?:pudding|flammeri)\\b"),
-    "🥣" to Regex("(?:porridge|müsli|joghurt|jogurt|quark|haferbrei)\\b"),
-    "🍉" to Regex("(?:melone|obstteller|obstbecher|obstsalat)\\b"),
+    "rice" to Regex("(?:risotto|paella|reisauflauf|reisgericht)\\b"),
+    "cake" to Regex("(?:waffeln?|strudel|quiche|(?<!reibe)kuchen|tarte)\\b"),
+    "pudding" to Regex("(?:pudding|flammeri|dessert)\\b"),
+    "fruit" to Regex("(?:melone|obstteller|obstbecher|porridge|müsli|joghurt|jogurt|quark|haferbrei)\\b"),
     "maultaschen" to Regex("(?:dumplings?|pelmeni|pierogi|gyoza)\\b"),
     "pasta_tomato" to Regex("(?:nudeln?|nudel(?:pfanne|auflauf|gericht)|pasta|spaghetti|spagetti|makk?aroni|tagliatelle|penne|fuss?ili|fusilli|farfalle|rigatoni|linguine|cannelloni|carbonara|hörnchen)\\b"),
-    "🍳" to Regex("(?:rührei|spiegeleier|spiegelei|omelett[e]?|bauernfrühstück|frittata|\\bei|eier|senfei|solei)\\b"),
+    "egg" to Regex("(?:rührei|spiegeleier|spiegelei|omelett[e]?|bauernfrühstück|frittata|\\bei|eier|senfei|solei)\\b"),
     "🍄" to Regex("(?:champignons?|pilzpfanne|pilzgeschnetzeltes)\\b"),
     "hotdog" to Regex("(?:wurst|würstchen|würste|wiener)\\b"),
     "🍤" to Regex("(?:garnelen?|shrimps?|scampi)\\b"),
     "fish_fillet" to Regex("(?:fisch|lachs|forelle|scholle|pangasius|kabeljau|matjes|hering|zander|thunfisch)\\b"),
     "🥩" to Regex("(?:rind|beef|steaks?|hackfleisch|fleischkäse|leberkäse|kass[e]?ler|koteletts?|rippchen|rouladen?|braten|speck|bacon)\\b"),
     "🥔" to Regex("(?:kartoffeln?|kroketten?|püree)\\b"),
-    "🍚" to Regex("(?:\\breis|langkornreis|basmatireis|naturreis|vollkornreis|wildreis|jasminreis)\\b"),
+    "rice" to Regex("(?:\\breis|langkornreis|basmatireis|naturreis|vollkornreis|wildreis|jasminreis)\\b"),
     "🧀" to Regex("(?:käse|mozzarella|feta|halloumi|camembert)\\b"),
     "veggie_pan" to Regex("(?:ratatouille|shakshuka|moussaka)\\b"),
     "🥦" to Regex("(?:brokkoli|blumenkohl|gemüse|grünkohl|wirsing|rotkohl|sauerkraut|\\berbsen|zuckererbsen|maiskolben|\\bmais|auberginen?|paprika(?:schoten?)?|peperoni|linsen|bohnen|kichererbsen|tomaten?)\\b"),
@@ -67,6 +71,7 @@ private val foods = listOf(
 )
 
 private val special = listOf(
+    "fruit" to Regex("(?:obstsalat|fruchtsalat|früchtesalat)\\b"),
     "salad" to Regex("(?:salat(?:teller|bar|buffet|schale|bowl|e)?|bowl)\\b"),
     "pizza" to Regex("pizza|pizzen|pizzabrötchen|pizzaschnecken?|flammkuchen"),
     "burger" to Regex("burger"),
@@ -130,7 +135,7 @@ val illustrations = mapOf(
     "nuggets" to (R.drawable.dish_nuggets to "Nuggets"),
     "chicken_breast" to (R.drawable.dish_chicken_breast to "Hähnchenbrust"),
     "drumstick" to (R.drawable.dish_drumstick to "Hähnchenkeule"),
-    "patties" to (R.drawable.dish_patties to "Frikadellen"),
+    "patties" to (R.drawable.dish_patties to "Frikadelle"),
     "balls" to (R.drawable.dish_balls to "Klopse"),
     "strips" to (R.drawable.dish_strips to "Geschnetzeltes"),
     "fricassee" to (R.drawable.dish_fricassee to "Frikassee"),
@@ -174,6 +179,11 @@ val illustrations = mapOf(
     "pancake" to (R.drawable.dish_pancake to "Pfannkuchen"),
     "rice_pudding" to (R.drawable.dish_rice_pudding to "Milchreis"),
     "germknoedel" to (R.drawable.dish_germknoedel to "Germknödel"),
+    "rice" to (R.drawable.dish_rice to "Reis"),
+    "egg" to (R.drawable.dish_egg to "Rührei"),
+    "pudding" to (R.drawable.dish_pudding to "Pudding"),
+    "fruit" to (R.drawable.dish_fruit to "Obstsalat"),
+    "cake" to (R.drawable.dish_cake to "Kuchen"),
 )
 
 val categories = mapOf(
@@ -187,10 +197,10 @@ val categories = mapOf(
     ),
     "Suppen, Streetfood & Beilagen" to listOf(
         "stew", "cream_soup", "noodle_soup", "chili", "curry", "salad", "pizza", "burger", "wrap",
-        "falafel", "fries", "fritters", "dumplings", "mash", "quark", "baked_potato", "plate"
+        "falafel", "fries", "fritters", "dumplings", "mash", "quark", "baked_potato", "rice", "egg", "plate"
     ),
-    "Süßes" to listOf("pancake", "rice_pudding", "germknoedel"),
-    "Weitere Symbole" to "🍚 🍳 🍮 🥣 🍉 🥧 🧇 🍠 🥪 🌮 🥨 🥐 🥯 🥖 🍣 🍤 🧀 🥩 🥔 🥦 🍄 🥕 🍎 🍌 🍓 🍦 🍩 🥛".split(" "),
+    "Süßes" to listOf("pancake", "rice_pudding", "germknoedel", "pudding", "fruit", "cake"),
+    "Weitere Symbole" to "🍠 🥪 🌮 🥨 🥐 🥯 🥖 🍣 🍤 🧀 🥩 🥔 🥦 🍄 🥕 🍎 🍌 🍓 🍦 🍩 🥛".split(" "),
 )
 
 private fun List<Pair<String, Regex>>.match(text: String) = firstOrNull { it.second.containsMatchIn(text) }?.first
@@ -203,6 +213,5 @@ val Meal.automatic get(): String {
     val name = normalized
     if (placeholder) return "plate"
     val main = name.split(splitMain, limit = 2).first()
-    if (main.startsWith("salatteller") || main.endsWith("salat")) return "salad"
     return special.match(main) ?: specialFull.match(name) ?: foods.match(main) ?: foods.match(name) ?: "plate"
 }

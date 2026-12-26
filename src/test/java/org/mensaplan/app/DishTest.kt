@@ -6,21 +6,21 @@ import org.junit.Test
 class DishTest {
     @Test fun explicitMenuLabels() {
         val meal = Meal("", "", "Eintopf «R/S», dazu Brot <<G+F>> «R»", false)
-        assertEquals("🐄 Rind · 🐖 Schwein · 🐔 Geflügel · 🐟 Fisch", meal.badges)
+        assertEquals(listOf(MenuLabel.BEEF, MenuLabel.PORK, MenuLabel.POULTRY, MenuLabel.FISH), meal.menuLabels)
         assertEquals("Eintopf,\ndazu Brot", meal.display)
-        assertEquals("🌱 Vegetarisch", meal.copy(title = "Nudeln «V»").badges)
-        assertEquals("", meal.copy(title = "Gemüsesuppe").badges)
+        assertEquals(listOf(MenuLabel.VEGETARIAN), meal.copy(title = "Nudeln «V»").menuLabels)
+        assertEquals(emptyList<MenuLabel>(), meal.copy(title = "Gemüsesuppe").menuLabels)
     }
 
     @Test fun meatOrFishOverridesVegetarianSidesRegardlessOfOrderOrGrouping() {
         val meal = Meal("", "", "Reis «V», mit Hähnchen «G»", false)
-        assertEquals(listOf("🐔 Geflügel"), meal.menuLabels)
-        assertEquals("🐄 Rind", meal.copy(title = "Rinderbraten «R», Kartoffeln <<V>>").badges)
-        assertEquals("🐖 Schwein", meal.copy(title = "Eintopf «V/S»").badges)
-        assertEquals("🐟 Fisch", meal.copy(title = "Salatteller «V». Topping: Thunfisch <<F+V>>").badges)
+        assertEquals(listOf(MenuLabel.POULTRY), meal.menuLabels)
+        assertEquals(listOf(MenuLabel.BEEF), meal.copy(title = "Rinderbraten «R», Kartoffeln <<V>>").menuLabels)
+        assertEquals(listOf(MenuLabel.PORK), meal.copy(title = "Eintopf «V/S»").menuLabels)
+        assertEquals(listOf(MenuLabel.FISH), meal.copy(title = "Salatteller «V». Topping: Thunfisch <<F+V>>").menuLabels)
         val mixed = meal.copy(title = "Eintopf «V, G, S», dazu Brot <<V+R>> «G/F»")
-        assertEquals("🐔 Geflügel · 🐖 Schwein · 🐄 Rind · 🐟 Fisch", mixed.badges)
-        assertEquals("🌱 Vegetarisch", meal.copy(title = "Reis «V», Gemüse <<V>>").badges)
+        assertEquals(listOf(MenuLabel.POULTRY, MenuLabel.PORK, MenuLabel.BEEF, MenuLabel.FISH), mixed.menuLabels)
+        assertEquals(listOf(MenuLabel.VEGETARIAN), meal.copy(title = "Reis «V», Gemüse <<V>>").menuLabels)
         assertEquals(meal.copy(title = "Reis, mit Hähnchen «G»").key, meal.key)
     }
 
@@ -85,7 +85,21 @@ class DishTest {
             "Pommes frites mit Ketchup" to "fries",
             "Überraschungsmenü" to "plate",
             "Vegetarische Süßkartoffeln" to "🍠",
-            "Apfelkuchen" to "🥧",
+            "Reis" to "rice",
+            "Pilzrisotto" to "rice",
+            "Rührei mit Schnittlauch" to "egg",
+            "Omelette" to "egg",
+            "Vanillepudding" to "pudding",
+            "Dessert" to "pudding",
+            "Fruchtsalat" to "fruit",
+            "Salatteller mit Melone" to "salad",
+            "Frischer Obstsalat mit Joghurt" to "fruit",
+            "Obstteller" to "fruit",
+            "Erdbeerjoghurt" to "fruit",
+            "Apfelkuchen" to "cake",
+            "Waffeln" to "cake",
+            "Apfelstrudel" to "cake",
+            "Quiche" to "cake",
             "Currywurstsalat" to "salad",
         )
         val allPickerIcons = categories.values.flatten()
@@ -94,7 +108,7 @@ class DishTest {
             assertTrue("$title -> $icon", icon in allPickerIcons)
         }
         assertEquals("plate", Meal("", "", "Essen für Menülinie 1", true).automatic)
-        assertEquals(48, illustrations.size)
+        assertEquals(53, illustrations.size)
         val customInPicker = categories.filterKeys { it != "Weitere Symbole" }.values.flatten()
         assertEquals(illustrations.size, customInPicker.size)
         assertEquals(illustrations.keys, customInPicker.toSet())

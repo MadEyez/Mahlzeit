@@ -12,4 +12,4 @@ OkHttp enthält eine kompilierte Public Suffix List unter MPL-2.0. Herkunft und 
 
 Die Emoji-Zeichen der App werden von Android dargestellt. Mahlzeit ist kein offizielles Produkt des Portalbetreibers.
 
-Das Motiv des Pastatellers für das App- und Store-Icon sowie die eigenen Gericht-Illustrationen (`dish_*.webp`) wurden mit einem Bildgenerator erstellt.
+Der Pastateller für App und Store, die Gerichtsillustrationen (`dish_*.webp`) und die fünf Menükennzeichen (`menu_*.webp`) wurden mit einem Bildgenerator erstellt.

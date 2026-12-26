@@ -19,6 +19,7 @@ private val demo = Week("2026-04-27", listOf(
     Meal("2026-04-28","1","Ofenkartoffel, mit Kräuterquark «V»",true),
     Meal("2026-04-28","2","Reispfanne mit Geflügel «G»",false),
     Meal("2026-04-29","1","Linsencurry, mit Reis «V»",true,price="3,80 €"),
+    Meal("2026-04-29", "2", "Gemüserisotto «V»", false),
     Meal("2026-04-30","1","Kartoffelgratin mit Schinken, Gurkensalat «S»",false),
     Meal("2026-04-30","2","Salatteller. Tagestopping heute: Thunfisch «F»",false),
     Meal("2026-05-01","1","Tag der Arbeit",false,"Mensa geschlossen")
@@ -28,9 +29,13 @@ private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
     Meal("2026-05-04", "1", "Gemüselasagne «V»", true),
     Meal("2026-05-04", "2", "Fischstäbchen, mit Kartoffelpüree «F»", false),
     Meal("2026-05-05", "1", "Hähnchenfrikassee, mit Reis «G»", true),
+    Meal("2026-05-05", "2", "Rührei, mit Kartoffeln «V»", false),
     Meal("2026-05-06", "1", "Kartoffelpuffer, mit Apfelmus «V»", true),
+    Meal("2026-05-06", "2", "Vanillepudding, mit Kirschen «V»", false),
     Meal("2026-05-07", "1", "Salatteller. Tagestopping, Feta «V»", true),
-    Meal("2026-05-08", "1", "Spätzle, mit Pilzsoße «V»", false)
+    Meal("2026-05-07", "2", "Obstsalat, mit Joghurt «V»", false),
+    Meal("2026-05-08", "1", "Spätzle, mit Pilzsoße «V»", false),
+    Meal("2026-05-08", "2", "Apfelkuchen «V»", false)
 ))).associateBy { LocalDate.parse(it.start) }
 
 private val demoDates = demoWeeks.keys.sorted()

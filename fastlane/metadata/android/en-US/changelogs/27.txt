@@ -1,0 +1,3 @@
+• 53 redesigned 3D illustrations for the menu and widgets, including five new dishes – rice, scrambled eggs, pudding, fruit salad and cake.
+• Four animal heads and a sprout show menu labels consistently across devices. Tap the small icons to see what they mean.
+• New app icon, more examples in the offline demo and an updated in-app guide.
