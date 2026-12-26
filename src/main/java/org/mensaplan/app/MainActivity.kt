@@ -763,7 +763,7 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
             }
             badges.take(2).asReversed().forEach { label ->
                 Box(Modifier.size(badgeSize), contentAlignment = Alignment.Center) {
-                    Artwork(label.drawable, null, badgeSize * .76f)
+                    Artwork(label.drawable, null, badgeSize * .874f)
                 }
             }
         }
