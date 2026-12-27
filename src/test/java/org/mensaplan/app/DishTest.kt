@@ -243,4 +243,92 @@ class DishTest {
             }
         }
     }
+
+    @Test fun scoringProvidesHelpfulSecondaryCandidatesAndConfidence() {
+        val fried = Meal("", "", "Bratkartoffeln mit Spiegelei", false).dishMatch
+        assertEquals("fried_potatoes", fried.icon)
+        assertEquals(MatchConfidence.HIGH, fried.confidence)
+        assertTrue("fried_egg" in fried.candidates.map { it.icon })
+
+        val dumplings = Meal("", "", "Klöße mit Gulasch", false).dishMatch
+        assertEquals("dumplings", dumplings.icon)
+        assertTrue("goulash" in dumplings.candidates.map { it.icon })
+
+        val fallback = Meal("", "", "Überraschungsmenü", false).dishMatch
+        assertEquals("plate", fallback.icon)
+        assertEquals(MatchConfidence.FALLBACK, fallback.confidence)
+    }
+
+    @Test fun normalizationHandlesAccentsAllergensAndKitchenPrefixes() {
+        assertEquals("pasta_tomato", Meal("", "", "Menü 1: Bio-Spaghetti (a, g) mit Tomatensoße", false).automatic)
+        assertEquals("curry", Meal("", "", "Aktionsgericht: Kichererbsen-Curry mit Basmatireis", false).automatic)
+        assertEquals("fricassee", Meal("", "", "Hühnerfrikassée mit Reis", false).automatic)
+        assertEquals("goulash", Meal("", "", "Veganes Bœuf Bourguignon", false).automatic)
+        assertEquals("veggie_pan", Meal("", "", "Tagesessen: Gebratene Nudeln mit Rindfleisch", false).automatic)
+        assertEquals("🍦", Meal("", "", "Spaghetti-Eis als Dessert", false).automatic)
+        assertEquals("🥯", Meal("", "", "Gemüse Knusperbagel mit brauner Soße", false).automatic)
+        assertEquals("plate", Meal("", "", "Gemüsebrühe", false).automatic)
+        assertEquals("plate", Meal("", "", "Gemüsekraftbrühe", false).automatic)
+        assertEquals("plate", Meal("", "", "Hühnerbrühe", false).automatic)
+        assertEquals("plate", Meal("", "", "Klare Rindfleischbrühe", false).automatic)
+        assertEquals("noodle_soup", Meal("", "", "Rinderbrühe mit Nudeln", false).automatic)
+        assertEquals("maultaschen", Meal("", "", "Schwäbische Maultaschen in Brühe", false).automatic)
+        val wiener = Meal("", "", "Hähnchenschnitzel „Wiener Art“ mit Pommes", false).dishMatch
+        assertEquals("cutlet", wiener.icon)
+        assertFalse("bratwurst" in wiener.candidates.map { it.icon })
+    }
+
+    @Test fun menuLabelsHelpFallbackAndPreventVeggieMeatFallbacks() {
+        val fishMystery = Meal("", "", "Tagesgericht nach Wahl «F»", false).dishMatch
+        assertEquals("fish_fillet", fishMystery.icon)
+        assertEquals(MatchConfidence.LOW, fishMystery.confidence)
+        assertFalse(fishMystery.labelConflict)
+
+        val tofuSteak = Meal("", "", "Tofusteak in Haselnusspanade «V»", false).dishMatch
+        assertEquals("patties", tofuSteak.icon)
+        assertFalse(tofuSteak.labelConflict)
+
+        val plantChicken = Meal("", "", "Plant-Based Filet Chicken Style «V»", false).dishMatch
+        assertNotEquals("drumstick", plantChicken.icon)
+        assertFalse(plantChicken.labelConflict)
+    }
+
+    @Test fun pickerSearchAndLabelsCoverAllIcons() {
+        for (icon in categories.values.flatten()) {
+            assertTrue(icon, iconLabel(icon).isNotBlank())
+        }
+        val fishResults = searchIcons("Fisch")
+        assertTrue("fish_fillet" in fishResults)
+        assertTrue("sticks" in fishResults)
+        assertEquals("sticks", fishResults.first())
+        assertFalse("cutlet" in fishResults)
+        val eggResults = searchIcons("Ei")
+        assertTrue("egg" in eggResults)
+        assertTrue("fried_egg" in eggResults)
+        assertTrue("spinach_egg" in eggResults)
+        assertFalse("cutlet" in eggResults)
+        assertFalse("rice" in eggResults)
+        assertTrue("patties" in searchIcons("Bulette"))
+        assertTrue("pasta_tomato" in searchIcons("Nudeln"))
+        assertTrue("kaiserschmarrn" in searchIcons("süß"))
+        assertTrue(searchIcons("   ").isEmpty())
+    }
+
+    @Test fun baseKeySupportsVariantOverridesWithoutHijackingGenericStarches() {
+        val dish = Meal("", "", "Kaiserschmarrn mit Apfelmus", false)
+        val variant = Meal("", "", "Kaiserschmarrn mit Zwetschgenröster", false)
+        assertEquals("kaiserschmarrn", dish.baseKey)
+        assertEquals(dish.baseKey, variant.baseKey)
+        assertEquals("pancake", variant.resolveIcon { if (it == "icon:base:kaiserschmarrn") "pancake" else "" })
+        assertEquals("waffle", dish.resolveIcon {
+            when (it) {
+                "icon:${dish.key}" -> "waffle"
+                "icon:base:kaiserschmarrn" -> "pancake"
+                else -> ""
+            }
+        })
+        assertEquals("", Meal("", "", "Reis mit Gemüse", false).baseKey)
+        assertEquals("", Meal("", "", "Nudeln mit Tomatensoße", false).baseKey)
+        assertEquals("", Meal("", "", "Kartoffeln mit Butter", false).baseKey)
+    }
 }

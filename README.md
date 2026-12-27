@@ -45,7 +45,7 @@ Details zu Gerätetests und reproduzierbaren Builds stehen in [BUILD.md](BUILD.m
 
 ## Gerichtssymbole verbessern
 
-Die App wählt das Bild lokal anhand des Menütitels. Ein selbst gewähltes Symbol hat Vorrang. Mit „Automatisch“ aktivierst du wieder die Erkennung.
+Die App wählt das Bild lokal anhand des Menütitels und zeigt im Auswahl-Dialog passende Vorschläge sowie eine Suche über alle Motive. Ein selbst gewähltes Symbol hat Vorrang und lässt sich auf Wunsch auch für ähnliche Beilagen-Varianten desselben Hauptgerichts merken. Mit „Automatisch“ aktivierst du wieder die Erkennung.
 
 Für regionale Namen gibt es [Testbeispiele](src/test/resources/regional-dishes.tsv). Ergänze pro Zeile den Symbolschlüssel aus [Dish.kt](src/main/java/org/mensaplan/app/Dish.kt), einen Tabulator und einen anonymisierten Menütitel. Prüfe bei neuen Regeln auch eine andere Beilage und einen ähnlich benannten Gegenfall. Die Beispiele laufen mit `./gradlew testDebugUnitTest`.
 

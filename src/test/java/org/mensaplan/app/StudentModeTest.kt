@@ -7,7 +7,7 @@ import org.junit.Test
 class StudentModeTest {
     @Test fun studentCanCustomizeDishesAndFilters() {
         assertTrue(StudentPermission.THEME in defaultPermissions)
-        for (key in listOf("rating:Suppe", "icon:Suppe", "booked", "weekdays"))
+        for (key in listOf("rating:Suppe", "icon:Suppe", "icon:base:kaiserschmarrn", "booked", "weekdays"))
             assertTrue(PlanAccess(true).allowsPreference(key))
         for (key in listOf("alias", "configured", "week:2026-12-14", "first"))
             assertFalse(PlanAccess(true).allowsPreference(key))

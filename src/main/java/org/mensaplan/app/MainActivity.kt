@@ -17,7 +17,11 @@ import androidx.core.view.WindowCompat
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -475,23 +479,166 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             dismissButton = { TextButton({ vm.confirm = null }) { Text("Abbrechen") } })
     }
     vm.icons?.let { meal ->
-        AlertDialog(onDismissRequest = { vm.icons = null }, title = { Text("Symbol wählen") },
-            text = { LazyColumn {
-                for ((category, symbols) in categories) {
-                    item { Text(category, style = MaterialTheme.typography.titleSmall) }
-                    items(symbols.chunked(4)) { row ->
-                        Row {
-                            row.forEach { icon ->
-                                IconButton({ vm.put("icon:" + meal.key, icon); vm.icons = null },
-                                    Modifier.weight(1f).height(56.dp)) {
-                                    DishIcon(icon, if (icon in illustrations) 48.dp else 40.dp)
-                                }
+        IconPickerDialog(vm, meal) { vm.icons = null }
+    }
+}
+
+@Composable
+private fun IconPickerDialog(vm: PlanModel, meal: Meal, dismiss: () -> Unit) {
+    var query by remember(meal.key) { mutableStateOf("") }
+    val match = remember(meal.title, meal.placeholder) { meal.dishMatch }
+    val base = remember(meal.title, meal.placeholder) { meal.baseKey.takeIf { it.isNotEmpty() && it != meal.key }.orEmpty() }
+    val exactSaved = vm.preference("icon:" + meal.key)
+    val baseSaved = if (base.isNotEmpty()) vm.preference("icon:base:$base") else ""
+    val activeIcon = meal.resolveIcon(vm::preference)
+    var applyToBase by remember(meal.key) { mutableStateOf(exactSaved.isEmpty() && baseSaved.isNotEmpty()) }
+    val suggested = remember(match, activeIcon) {
+        buildList {
+            if (activeIcon != match.icon && activeIcon != "plate") add(activeIcon)
+            addAll(match.candidates.map { it.icon }.filter { it != "plate" })
+        }.distinct().take(3)
+    }
+    val filtered = remember(query) { if (query.isBlank()) emptyList() else searchIcons(query) }
+    val mealTitle = remember(meal.title) { meal.display.substringBefore('\n').removeSuffix(",") }
+    val baseLabel = remember(base) { base.replaceFirstChar { it.uppercase() } }
+
+    fun choose(icon: String) {
+        if (applyToBase && base.isNotEmpty()) {
+            vm.put("icon:base:$base", icon)
+            if (exactSaved.isNotEmpty()) vm.put("icon:" + meal.key, "")
+        } else {
+            vm.put("icon:" + meal.key, icon)
+        }
+        dismiss()
+    }
+
+    fun resetAutomatic() {
+        if (exactSaved.isNotEmpty()) vm.put("icon:" + meal.key, "")
+        if (base.isNotEmpty() && baseSaved.isNotEmpty()) vm.put("icon:base:$base", "")
+        dismiss()
+    }
+
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Symbol wählen")
+                if (mealTitle.isNotBlank()) {
+                    Text(mealTitle, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it.take(40) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Suchen, z. B. Nudeln, Fisch …") },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        { TextButton({ query = "" }) { Text("×", fontSize = 18.sp) } }
+                    } else null,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                if (base.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .toggleable(applyToBase, role = Role.Checkbox) { applyToBase = it }
+                            .heightIn(min = 44.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(applyToBase, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Auch für ähnliche „$baseLabel“-Gerichte merken",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                LazyColumn(
+                    Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (query.isNotBlank()) {
+                        if (filtered.isEmpty()) {
+                            item {
+                                Text("Kein passendes Symbol gefunden.",
+                                    Modifier.padding(vertical = 12.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        } else {
+                            items(filtered.chunked(3)) { row ->
+                                IconPickerRow(row, activeIcon, match.icon, ::choose)
+                            }
+                        }
+                    } else {
+                        if (suggested.isNotEmpty()) {
+                            item {
+                                Text("Vorschläge", style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            }
+                            item { IconPickerRow(suggested, activeIcon, match.icon, ::choose) }
+                            item { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
+                        }
+                        for ((category, symbols) in categories) {
+                            item {
+                                Text(category, style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            items(symbols.chunked(3)) { row ->
+                                IconPickerRow(row, activeIcon, match.icon, ::choose)
+                            }
                         }
                     }
                 }
-            } }, confirmButton = { TextButton({ vm.put("icon:" + meal.key, ""); vm.icons = null }) { Text("Automatisch") } })
+            }
+        },
+        confirmButton = { TextButton(::resetAutomatic) { Text("Automatisch") } },
+        dismissButton = { TextButton(dismiss) { Text("Abbrechen") } }
+    )
+}
+
+@Composable
+private fun IconPickerRow(icons: List<String>, activeIcon: String, automaticIcon: String, onChoose: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        icons.forEach { icon ->
+            val selected = icon == activeIcon
+            val isAuto = icon == automaticIcon
+            val label = iconLabel(icon)
+            Surface(
+                onClick = { onChoose(icon) },
+                modifier = Modifier.weight(1f).semantics {
+                    contentDescription = if (selected) "$label, ausgewählt" else label
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    else if (isAuto) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    else null
+            ) {
+                Column(
+                    Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                        DishIcon(icon, if (icon in illustrations) 44.dp else 36.dp)
+                    }
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        repeat(3 - icons.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -560,7 +707,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                     onClickLabel = "Symbol ändern"
                 ) { vm.icons = meal },
                 contentAlignment = Alignment.Center) {
-            val icon = vm.preference("icon:" + meal.key).ifEmpty { meal.automatic }
+            val icon = meal.resolveIcon(vm::preference)
             val scale = if (icon in illustrations) if (featured) .96f else .95f else .72f
             DishIcon(icon, size * scale)
         }

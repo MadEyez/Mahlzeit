@@ -24,4 +24,36 @@ pancake	Eierkuchen mit Apfelmus
 quarkkeulchen	Sächsische Quarkkäulchen mit Zimt
 kaiserschmarrn	Kaiserschmarrn mit Zwetschgenröster
 fish_fillet	Hamburger Pannfisch mit Senfsauce
+fish_fillet	Kibbeling mit Remoulade und Kartoffelsalat
+fish_fillet	Matjesfilet Hausfrauenart mit Pellkartoffeln
+fish_fillet	Backfisch-Brötchen mit Remoulade
 fried_egg	Setzeier mit Bratkartoffeln
+# KVP-Erweiterungen (Nord, Ost, Süd, West, DGE)
+kaiserschmarrn	Kaiserschmarren mit Apfelkompott
+fricassee	Hühnerfrikassée mit Langkornreis
+mash	Kartoffel-Möhren-Stampf mit Kräuterdip
+roast	Schäufele mit Kartoffelklößen und Sauerkraut
+roast	Tafelspitz mit Meerrettichsoße und Salzkartoffeln
+roast	Rinderroulade mit Rotkohl und Klößen
+stew	Soljanka mit saurer Sahne und Baguette
+noodle_soup	Flädlesuppe mit Schnittlauch
+noodle_soup	Grießnockerlsuppe mit Gemüse
+germknoedel	Buchteln mit Vanillesoße
+germknoedel	Rohrnudeln mit Apfelkompott
+patties	Bifteki mit Ajvar und Reis
+patties	Köfte mit Reis und Tomatensoße
+curry	Linsen-Dal mit Naan-Brot
+curry	Chicken Tikka Masala mit Reis
+curry	Hähnchen in Erdnuss-Curry-Soße mit Reis
+curry	Tofu in rotem Thai-Curry mit Jasminreis
+sausage	Bratwurst mit Currysoße und Pommes
+drumstick	Gänsekeule mit Rotkohl und Klößen
+veggie_pan	Gebratene Nudeln mit Gemüse
+kaiserschmarrn	Süße Schupfnudeln mit Mohn und Apfelmus
+pizza	Pinsa mit Tomate und Mozzarella
+pizza	Pide mit Spinat und Schafskäse
+maultaschen	Börek mit Käsefüllung und Salat
+pudding	Rote Grütze mit Vanillesoße
+pudding	Panna Cotta mit Himbeeren
+cake	Tiramisu mit Beeren
+pancake	Arme Ritter mit Zimt und Zucker

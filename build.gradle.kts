@@ -79,3 +79,9 @@ val checkFdroidMetadata by tasks.registering {
 
 tasks.named("check") { dependsOn(checkFdroidMetadata) }
 tasks.named("preBuild") { dependsOn(releaseLicenses) }
+tasks.withType<Test>().configureEach {
+    for ((key, value) in System.getProperties()) {
+        val name = key.toString()
+        if (name.startsWith("dishAudit.")) systemProperty(name, value.toString())
+    }
+}

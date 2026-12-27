@@ -52,7 +52,7 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
         meal.delivered || meal.booked -> week.orderStatus(meal)
         else -> "Nicht gebucht"
     } + suffix
-    val symbol = meal?.let { icon(it.key).ifEmpty { it.automatic } }.orEmpty()
+    val symbol = meal?.resolveIcon { key -> icon(key.removePrefix("icon:")) }.orEmpty()
     return WidgetDay(title, status, symbol, booked = !uncertain && orders.isNotEmpty(),
         stale = week.isStale(now, key), unknownTime = week.dayStamp(key) <= 0,
         lastKnown = uncertain || key in week.savedDays)
