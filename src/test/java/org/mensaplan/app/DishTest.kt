@@ -80,8 +80,16 @@ class DishTest {
             "Pellkartoffeln mit Kräuterquark" to "quark",
             "Kartoffeln, dazu Kräuter-Quark" to "quark",
             "Kräuterquark mit Leinöl und Pellkartoffeln" to "quark",
-            "Pellkartoffeln mit Butter" to "🥔",
-            "Kartoffeln, dazu Quarkkeulchen" to "🥔",
+            "Pellkartoffeln mit Butter" to "potatoes",
+            "Kartoffeln, dazu Quarkkeulchen" to "potatoes",
+            "Backcamembert mit Preiselbeeren" to "baked_cheese",
+            "Gebackener Feta mit Ofengemüse" to "baked_cheese",
+            "Bayerischer Leberkäse mit Kartoffelsalat" to "leberkaese",
+            "Kasseler mit Sauerkraut und Kartoffelpüree" to "leberkaese",
+            "Überbackene Baguettes mit Tomate und Käse" to "sandwich",
+            "Panini Caprese mit Salat" to "sandwich",
+            "Käse-Sandwich mit Gurke" to "sandwich",
+            "French Toast mit Apfelmus" to "pancake",
             "Ofenkartoffel mit Quark" to "baked_potato",
             "Knödelsuppe" to "stew",
             "Bunter Gemüseeintopf" to "stew",
@@ -216,7 +224,7 @@ class DishTest {
             assertTrue("$title -> $icon", icon in allPickerIcons)
         }
         assertEquals("plate", Meal("", "", "Essen für Menülinie 1", true).automatic)
-        assertEquals(63, illustrations.size)
+        assertEquals(67, illustrations.size)
         assertEquals(emptySet<String>(), illustrations.keys - examples.values.toSet())
         val customInPicker = categories.filterKeys { it != "Weitere Symbole" }.values.flatten()
         assertEquals(illustrations.size, customInPicker.size)
@@ -309,6 +317,10 @@ class DishTest {
         assertFalse("cutlet" in eggResults)
         assertFalse("rice" in eggResults)
         assertTrue("patties" in searchIcons("Bulette"))
+        assertTrue("baked_cheese" in searchIcons("Camembert"))
+        assertTrue("leberkaese" in searchIcons("Kasseler"))
+        assertTrue("potatoes" in searchIcons("Salzkartoffeln"))
+        assertTrue("sandwich" in searchIcons("Panini"))
         assertTrue("pasta_tomato" in searchIcons("Nudeln"))
         assertTrue("kaiserschmarrn" in searchIcons("süß"))
         assertTrue(searchIcons("   ").isEmpty())

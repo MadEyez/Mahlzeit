@@ -55,6 +55,8 @@ private val dishes = listOf(
     "nuggets" to ending("nuggets?|crossies|chickentaler|hähnchentaler|putentaler"),
     "patties" to ending("frikadellen?|bratlinge?|bouletten?|buletten?|fleischpflanzerln?|fleischküchle|fleischküchla|fleischküchel|fleischlaberl|hacksteaks?|frikandellen?|bifteki|köfte|koftas?|hirtenrolle|medaillons?|(?:gemüse|käse)taler|polentaschnitten?"),
     "roast" to ending("""(?<!ge)braten|bratenscheiben?|bratenstücke?|schäufele|tafelspitz|backschinken|schweinebäckchen|pfefferpotthast|eisbein|pulled\s*pork|rouladen?"""),
+    "leberkaese" to ending("leberkäse|fleischkäse|kass[e]?ler"),
+    "baked_cheese" to ending("""(?:back|mini)?camemberts?|gebackene[rns]?\s+(?:käse|feta|schafskäse|halloumi|ziegenkäse|mozzarella)|backkäse|obatzda|handkäse"""),
     "skewer" to ending("(?:fleisch|grill|hähnchen|hühner|puten|rinder|schweine|schaschlik|souvlaki|piraten|holz)spiess(?:en?)?|schaschlik(?:pfanne)?|souvlaki"),
     "balls" to ending("hack(?:fleisch)?bällchen|fleischbällchen|klops(?:en?)?|köttbullar"),
     "fricassee" to ending("frikassee?"),
@@ -88,6 +90,7 @@ private val dishes = listOf(
     "kaiserschmarrn" to ending("kaiserschmarre?n?"),
     "waffle" to ending("waffeln?"),
     "pancake" to ending("""pfannkuchen|eierkuchen|crepes?|pancakes?|plinsen?|palatschinken|arme\s+ritter|french\s+toast"""),
+    "sandwich" to ending("""sandwich(?:es)?|panini|überbackene[rns]?\s+baguettes?|baguette(?:brötchen)?|belegte[rns]?\s+(?:brötchen|baguettes?)|(?<!french\s)toast"""),
     "rice_pudding" to ending("milchreis|griess?(?:brei|flammeri|pudding|schnitten?)|porridge|haferbrei|milchnudeln?"),
     "veggie_pan" to ending("""(?:gemüse|reis|asia|china|tofu|hirten|schupfnudel|bauern|couscous|bulgur|kokos|rahm|pilz|champignon|bären|nudel|glasnudel|mienudel)pfannen?|wok(?:gemüse|pfanne|station)?|ofen(?:herbst)?gemüse|ratatouille|gemüsepilaw|schupfnudeln?"""),
     "fritters" to ending("puffer|röstis?|reibekuchen|reiberdatschi|reiberdatsche|reibeplätzchen|rievkooche|reibeküchlein|baggers"),
@@ -148,7 +151,6 @@ private fun combination(main: String, name: String): Pair<String, String>? = whe
 private val foods = listOf(
     "🍠" to ending("süsskartoffel(?:n|würfel|schnitte)?"),
     "🌮" to ending("tacos?|quesadillas?"),
-    "🥪" to ending("sandwich(?:es)?|baguettes?|toast|panini"),
     "🥨" to ending("breze(?:l|ln|n)?|laugenstangen?"),
     "🥐" to ending("croissants?"),
     "🍣" to Regex("""\bsushi\b|\bmaki\b|sushimix"""),
@@ -164,8 +166,8 @@ private val foods = listOf(
     "bratwurst" to ending("""wurst|würstchen|würste|wiener(?!\s+(?:art|schnitzel))"""),
     "🍤" to Regex("""garnelen|shrimps?|scampi"""),
     "fish_fillet" to ending("fisch|lachs|forelle|scholle|pangasius|kabeljau|matjes|hering|zander|thunfisch|seelachs|hoki"),
-    "🥩" to ending("rind|beef|steaks?|hackfleisch|hackfleischgericht|fleischkäse|leberkäse|kass[e]?ler|koteletts?|rippchen|speck|bacon"),
-    "🥔" to ending("""kartoffeln?|kroketten?|\bpüree?"""),
+    "🥩" to ending("rind|beef|steaks?|hackfleisch|hackfleischgericht|koteletts?|rippchen|speck|bacon"),
+    "potatoes" to ending("""kartoffeln?|kroketten?|\bpüree?"""),
     "rice" to rice,
     "🧀" to ending("käse|mozzarella|feta|halloumi|camembert|gouda|obatzda"),
     "🥯" to ending("bagels?"),
@@ -174,7 +176,7 @@ private val foods = listOf(
     "🥕" to ending("möhren?|karotten?"),
     "drumstick" to Regex("""hähnchen|hühnchen|huhn|hühner|geflügel|\bpute|chicken"""),
     "🥩" to Regex("schwein|fleisch|rindfleischpfanne"),
-    "🥔" to Regex("kartoffel"),
+    "potatoes" to Regex("kartoffel"),
     "🥦" to ending("""\b(?:vegetarisch|vegan)(?:e[rsnm]?)?"""),
 )
 
@@ -184,6 +186,7 @@ val illustrations = mapOf(
     "chicken_breast" to (R.drawable.dish_chicken_breast to "Hähnchenbrust"),
     "drumstick" to (R.drawable.dish_drumstick to "Hähnchenkeule"),
     "roast" to (R.drawable.dish_roast to "Braten"),
+    "leberkaese" to (R.drawable.dish_leberkaese to "Leberkäse"),
     "strips" to (R.drawable.dish_strips to "Geschnetzeltes"),
     "fricassee" to (R.drawable.dish_fricassee to "Frikassee"),
     "goulash" to (R.drawable.dish_goulash to "Gulasch"),
@@ -209,6 +212,7 @@ val illustrations = mapOf(
     "stuffed_pepper" to (R.drawable.dish_stuffed_pepper to "Gefüllte Paprika"),
     "salad" to (R.drawable.dish_salad to "Salat-Bowl"),
     "vegetables" to (R.drawable.dish_vegetables to "Gemüseteller"),
+    "baked_cheese" to (R.drawable.dish_baked_cheese to "Gebackener Käse"),
     "spinach_egg" to (R.drawable.dish_spinach_egg to "Spinat mit Ei"),
     "egg" to (R.drawable.dish_egg to "Rührei"),
     "fried_egg" to (R.drawable.dish_fried_egg to "Spiegelei"),
@@ -224,6 +228,7 @@ val illustrations = mapOf(
     "mash" to (R.drawable.dish_mash to "Kartoffelbrei"),
     "quark" to (R.drawable.dish_quark to "Pellkartoffeln mit Quark"),
     "baked_potato" to (R.drawable.dish_baked_potato to "Ofenkartoffel"),
+    "potatoes" to (R.drawable.dish_potatoes to "Kartoffeln"),
     "dumplings" to (R.drawable.dish_dumplings to "Klöße"),
     "plate" to (R.drawable.dish_plate to "Mittagessen"),
     "pizza" to (R.drawable.dish_pizza to "Pizza"),
@@ -232,6 +237,7 @@ val illustrations = mapOf(
     "sausage" to (R.drawable.dish_sausage to "Currywurst"),
     "falafel" to (R.drawable.dish_falafel to "Falafel"),
     "wrap" to (R.drawable.dish_wrap to "Wrap"),
+    "sandwich" to (R.drawable.dish_sandwich to "Sandwich"),
     "pancake" to (R.drawable.dish_pancake to "Pfannkuchen"),
     "kaiserschmarrn" to (R.drawable.dish_kaiserschmarrn to "Kaiserschmarrn"),
     "quarkkeulchen" to (R.drawable.dish_quarkkeulchen to "Quarkkeulchen"),
@@ -274,6 +280,7 @@ private val searchKeywords = mapOf(
     "chicken_breast" to "geflügel pute huhn filet",
     "drumstick" to "hähnchenkeule geflügel ente gans schenkel",
     "roast" to "rinderbraten schweinsbraten sauerbraten roulade schäufele fleisch",
+    "leberkaese" to "fleischkäse kasseler kassler scheibe fleisch bayrisch",
     "strips" to "streifen stroganoff fleisch rahm",
     "fricassee" to "hühnerfrikassee reis geflügel",
     "goulash" to "rind schwein ragout fleisch",
@@ -299,6 +306,7 @@ private val searchKeywords = mapOf(
     "stuffed_pepper" to "paprikaschote zucchini aubergine gefüllt",
     "salad" to "salatteller bowl buffet gemüse grün",
     "vegetables" to "gemüse brokkoli blumenkohl spargel spinat vegetarisch vegan",
+    "baked_cheese" to "camembert backcamembert feta halloumi obatzda handkäse käse preiselbeeren",
     "spinach_egg" to "rahmspinat spiegelei ei vegetarisch",
     "egg" to "ei rührei omelett bauernfrühstück senfeier shakshuka",
     "fried_egg" to "setzei ei pfanne",
@@ -314,6 +322,7 @@ private val searchKeywords = mapOf(
     "mash" to "kartoffelpüree stampf brei",
     "quark" to "kräuterquark pellkartoffeln leinöl",
     "baked_potato" to "folienkartoffel backkartoffel quark",
+    "potatoes" to "salzkartoffeln pellkartoffeln petersilienkartoffeln minikartoffeln kroketten herzoginkartoffeln",
     "dumplings" to "knödel semmelknödel kartoffelklöße thüringer",
     "plate" to "neutral standard überraschung",
     "pizza" to "flammkuchen pinsa pide lahmacun pizzabrötchen",
@@ -322,6 +331,7 @@ private val searchKeywords = mapOf(
     "sausage" to "currywurst pommes ketwurst",
     "falafel" to "döner pita fladenbrot kebab",
     "wrap" to "burrito dürüm enchilada",
+    "sandwich" to "baguette panini toast brötchen belegt überbacken",
     "pancake" to "eierkuchen crepe plinsen palatschinken süß",
     "kaiserschmarrn" to "schmarren süß apfelmus",
     "quarkkeulchen" to "quarkküchlein quarkbällchen sächsisch süß",
@@ -346,7 +356,7 @@ private val searchKeywords = mapOf(
 
 val categories = mapOf(
     "Fleisch, Geflügel & Fisch" to listOf(
-        "cutlet", "nuggets", "chicken_breast", "drumstick", "roast", "strips", "fricassee", "goulash",
+        "cutlet", "nuggets", "chicken_breast", "drumstick", "roast", "leberkaese", "strips", "fricassee", "goulash",
         "patties", "balls", "cevapcici", "skewer", "gyros", "bratwurst", "sticks", "fish_fillet"
     ),
     "Pasta, Aufläufe & Pfannen" to listOf(
@@ -354,22 +364,22 @@ val categories = mapOf(
         "lasagna", "gratin", "veggie_pan", "stuffed_pepper"
     ),
     "Gemüse, Salat & Ei" to listOf(
-        "salad", "vegetables", "spinach_egg", "egg", "fried_egg"
+        "salad", "vegetables", "baked_cheese", "spinach_egg", "egg", "fried_egg"
     ),
     "Suppen & Reisgerichte" to listOf(
         "stew", "cream_soup", "noodle_soup", "chili", "rice", "curry"
     ),
     "Kartoffeln & Beilagen" to listOf(
-        "fried_potatoes", "fries", "fritters", "mash", "quark", "baked_potato", "dumplings", "plate"
+        "fried_potatoes", "fries", "fritters", "mash", "quark", "baked_potato", "potatoes", "dumplings", "plate"
     ),
     "Streetfood" to listOf(
-        "pizza", "burger", "hotdog", "sausage", "falafel", "wrap"
+        "pizza", "burger", "hotdog", "sausage", "falafel", "wrap", "sandwich"
     ),
     "Süßspeisen & Desserts" to listOf(
         "pancake", "kaiserschmarrn", "quarkkeulchen", "waffle", "rice_pudding", "germknoedel", "cake", "pudding",
         "yogurt", "fruit"
     ),
-    "Weitere Symbole" to "🍠 🥪 🌮 🥨 🥐 🥯 🥖 🍣 🍤 🧀 🥩 🥔 🥦 🍄 🥕 🍎 🍌 🍓 🍦 🍩 🥛".split(" "),
+    "Weitere Symbole" to "🍠 🌮 🥨 🥐 🥯 🥖 🍣 🍤 🧀 🥩 🥦 🍄 🥕 🍎 🍌 🍓 🍦 🍩 🥛".split(" "),
 )
 
 internal fun iconLabel(icon: String): String = illustrations[icon]?.second ?: emojiLabels[icon] ?: icon
@@ -441,7 +451,7 @@ private val Meal.normalized get() = normalizeDishText(originalDisplay)
 private val mainCourses = setOf(
     "cutlet", "nuggets", "chicken_breast", "drumstick", "patties", "balls", "strips",
     "fricassee", "goulash", "cevapcici", "gyros", "sausage", "bratwurst", "sticks",
-    "fish_fillet", "stuffed_pepper", "curry", "chili", "roast", "skewer"
+    "fish_fillet", "stuffed_pepper", "curry", "chili", "roast", "leberkaese", "baked_cheese", "skewer"
 )
 
 // Dish sauces that determine the meal illustration when main only names a protein/base
@@ -487,7 +497,7 @@ internal data class DishMatch(
 
 private val animalFallbackIcons = setOf("🥩", "drumstick")
 private val conflictAnimalIcons = setOf(
-    "roast", "skewer", "drumstick", "chicken_breast", "fish_fillet",
+    "roast", "leberkaese", "skewer", "drumstick", "chicken_breast", "fish_fillet",
     "sticks", "fricassee", "cevapcici", "bratwurst", "hotdog", "🥩", "🍤", "🍣"
 )
 
