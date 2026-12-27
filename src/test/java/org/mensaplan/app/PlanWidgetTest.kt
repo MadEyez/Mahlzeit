@@ -52,6 +52,13 @@ class PlanWidgetTest {
         assertFalse(first.stale)
     }
 
+    @Test fun quarkkeulchenUseTheNewIconUnlessManuallyOverridden() {
+        val dish = booked.copy(title = "Sächsische Quarkkeulchen mit Apfelmus «V»")
+        val plan = week.copy(meals = listOf(dish))
+        assertEquals("quarkkeulchen", widgetDay(plan, date, 200) { "" }.icon)
+        assertEquals("quark", widgetDay(plan, date, 200) { if (it == dish.key) "quark" else "" }.icon)
+    }
+
     @Test fun distinguishMissingEmptyOldAndUnbooked() {
         val missing = widgetDay(null, date, 200) { "" }
         val empty = widgetDay(week, date.plusDays(1), 200) { "" }

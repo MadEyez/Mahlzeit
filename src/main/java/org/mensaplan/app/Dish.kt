@@ -36,98 +36,135 @@ val Meal.display: String get() {
 val Meal.key get() = Normalizer.normalize(originalDisplay.substringBefore('\n').lowercase(), Normalizer.Form.NFC)
     .replace("ß", "ss").replace(Regex("[^\\p{L}\\p{N}_]+"), " ").trim()
 
+// Match the end of German compounds (Fischburger), but not prefixes (Fischburgersalat).
+private fun ending(pattern: String) = Regex("""(?:$pattern)\b""")
+
+// Dish names take precedence over individual ingredients. Check the finished dish
+// before its filling or base, e.g. Tortellinisuppe, Gnocchi-Auflauf, Falafel-Wrap.
+private val dishes = listOf(
+    "fruit" to ending("(?:obst|frucht|früchte)(?:salat|bowl|teller|becher)|melone"),
+    "salad" to ending("salat(?:teller|bar|buffet|schale|bowl|e|platte)?|bowls?"),
+    "cream_soup" to ending("(?:creme|rahm|kürbis|kürbiskokos|tomaten)suppen?"),
+    "noodle_soup" to ending("""(?:nudel|hühner|tortellini|maultaschen)(?:suppen?|suppentopf)|ramen|\bpho"""),
+    "stew" to ending("eintöpfe|eintopf|suppentopf"),
+    "gratin" to ending("aufläufe|auflauf|gratins?|quiches?|moussaka"),
+    "pizza" to ending("pizza|pizzen|pizzabrötchen|pizzaschnecken?|flammkuchen"),
+    "wrap" to ending("wraps?|burritos?|dürüm|enchiladas?"),
+    "gyros" to ending("""gyros(?:(?:reis)?pfanne)?|dönerpfanne|döner\s+art"""),
+    "falafel" to ending("falafeln?|döner|kebab|kebap|pitas?"),
+    "nuggets" to ending("nuggets?"),
+    "patties" to ending("frikadellen?|bratlinge?|bouletten?|buletten?|fleischpflanzerln?|fleischküchle|fleischküchla|fleischküchel|fleischlaberl|hacksteaks?|frikandellen?"),
+    "roast" to ending("(?<!ge)braten|bratenscheiben?|bratenstücke?"),
+    "skewer" to ending("(?:fleisch|grill|hähnchen|hühner|puten|rinder|schweine|schaschlik|souvlaki)spiess(?:en?)?|schaschlik|souvlaki"),
+    "balls" to ending("hackbällchen|fleischbällchen|klops(?:en?)?|köttbullar"),
+    "fricassee" to ending("frikassee?"),
+    "goulash" to ending("go?ulasch(?:topf)?|fleischragout"),
+    "cevapcici" to ending("[cćč]evap[cč]i[cć]i"),
+    "germknoedel" to ending("germknödeln?|dampfnudeln?|hefekl(?:oss|össen?)"),
+    "lasagna" to ending("lasagn[ae]"),
+    "gnocchi" to ending("gnocchi(?:pfanne)?"),
+    "tortellini" to ending("tortell[io]ni"),
+    "maultaschen" to ending("maultaschen?|ravioli|schlutzkrapfen|teigtaschen?|dumplings?|pelmeni|pierogi|gyoza"),
+    "spaetzle" to ending("spätzl[ei]|käs+patzen"),
+    "bolognese" to ending("bolognese"),
+    "mac_cheese" to ending("""mac\s*(?:&|and|und)\s*cheese|käsenudeln?|käsemakk?aroni|carbonara"""),
+    "strips" to ending("geschnetzelte[srm]?|bruststreifen|fleischstreifen|hähnchenstreifen|putenstreifen|stroganoff"),
+    "cutlet" to ending("""schnitzeln?|cordon\s*bleu"""),
+    "sticks" to ending("fischstäbchen|fischsticks?|fischstäbe"),
+    "fish_fillet" to ending("backfisch|pannfisch|(?:fisch|lachs)ragout|(?:fisch|lachs|schollen|forellen|pangasius|kabeljau|zander|tilapia|rotbarsch)filets?|schlemmerfilets?"),
+    "burger" to ending("burgers?"),
+    "chicken_breast" to ending("(?:hähnchen|hühner|puten|geflügel|enten)brust(?:filets?)?|(?:hähnchen|puten)filets?|putensteaks?"),
+    "drumstick" to ending("""drumsticks?|(?:hähnchen|hühner|geflügel|enten|puten)(?:keulen?|schenkel)|chicken\s*wings"""),
+    "sausage" to ending("curryw(?:urst|ürste|ürstchen)"),
+    "hotdog" to ending("""hot\s*dogs?|würstchen\s+im\s+schlafrock"""),
+    "bratwurst" to ending("(?:brat|bock)w(?:urst|ürste|ürstchen)|wienerle"),
+    "chili" to ending("chili"),
+    "curry" to ending("""curry(?:s|gericht|pfanne|topf)?|\bdh?al"""),
+    "stuffed_pepper" to ending("""gefüllte[rns]?\s+(?:paprika(?:schoten?)?|auberginen?|zucchini)"""),
+    "baked_potato" to ending("(?:ofen|folien|back)kartoffeln?"),
+    "fries" to ending("""pommes(?:\s*frites)?|potato\s*wedges|kartoffelecken|wedges"""),
+    "quarkkeulchen" to ending("""quark\s*(?:k[äe]ulchen|küchlein|bällchen)"""),
+    "fried_potatoes" to ending("bratkartoffeln?|röstkartoffeln?|kartoffelgröstl"),
+    "kaiserschmarrn" to ending("kaiserschmarrn?"),
+    "waffle" to ending("waffeln?"),
+    "pancake" to ending("pfannkuchen|eierkuchen|crepes?|pancakes?|plinsen?|palatschinken"),
+    "rice_pudding" to ending("milchreis|griess?(?:brei|flammeri|pudding)|porridge|haferbrei"),
+    "veggie_pan" to ending("""(?:gemüse|reis|asia|china|tofu|hirten|schupfnudel|bauern)pfannen?|\bwok|wokgemüse|ofengemüse|ratatouille"""),
+    "fritters" to ending("puffer|röstis?|reibekuchen|reiberdatschi|reiberdatsche|reibeplätzchen|rievkooche|reibeküchlein|baggers"),
+    "dumplings" to ending("knödeln?|klössen?|kloss"),
+    "mash" to ending("""kartoffelbrei|kartoffelpüree|kartoffelstampf|stampfkartoffeln?"""),
+    "cake" to ending("strudel|kuchen|torten?|tarte"),
+    "pudding" to ending("pudding|flammeri"),
+    "yogurt" to ending("jogh?urt|quarkspeise|quarkcreme|früchtequark|fruchtquark|süssquark|skyr"),
+)
+
+private val pasta = ending("nudeln?|nudel(?:pfanne|gericht)|pasta|spaghetti|spagetti|makk?aroni|tagliatelle|penne|fuss?ill?i|farfalle|rigatoni|linguine|cannelloni|hörnchen|spirelli")
+private val creamSauce = ending("(?:käse|sahne|rahm)(?:sosse|sauce)|käsesahne|carbonara")
+private val pesto = ending("pesto|pestosauce|pestososse|pestonudeln?|pestopasta")
+private val redPesto = ending("""tomatenpesto|rotes?\s+pesto|pesto\s+rosso""")
+private val tomatoSauce = ending("tomaten(?:sosse|sauce)")
+private val bolognese = ending("bolognese")
+private val potato = ending("""\b(?:pell|salz)?kartoffeln?""")
+private val quark = ending("""\b(?:kräuter(?:gurken)?|gurken|schnittlauch|frühlings)?quark""")
+private val spinach = ending("spinat")
+private val egg = ending("""\bei(?:er)?|spiegelei(?:er)?|rührei(?:er)?""")
+private val pepper = ending("paprika(?:schoten?)?")
+private val filled = ending("gefüllt|füllung")
+private val rice = ending("""\breis|langkornreis|basmatireis|naturreis|vollkornreis|wildreis|jasminreis""")
+private val friedRice = ending("""gebratene[rns]?\s+reis""")
+private val soup = ending("suppen?")
+private val noodles = ending("nudeln")
+
+// Only look beyond the main dish for combinations that describe a specific illustration.
+private fun combination(main: String, name: String): String? = when {
+    pasta.containsMatchIn(main) -> when {
+        bolognese.containsMatchIn(name) -> "bolognese"
+        pesto.containsMatchIn(name) && !redPesto.containsMatchIn(name) -> "pesto"
+        creamSauce.containsMatchIn(name) -> "mac_cheese"
+        else -> "pasta_tomato"
+    }
+    pesto.containsMatchIn(main) && !redPesto.containsMatchIn(main) -> "pesto"
+    tomatoSauce.containsMatchIn(main) && pasta.containsMatchIn(name) -> "pasta_tomato"
+    soup.containsMatchIn(main) && noodles.containsMatchIn(name) -> "noodle_soup"
+    potato.containsMatchIn(main) && quark.containsMatchIn(name) ||
+        quark.containsMatchIn(main) && potato.containsMatchIn(name) -> "quark"
+    spinach.containsMatchIn(main) && egg.containsMatchIn(name) ||
+        egg.containsMatchIn(main) && spinach.containsMatchIn(name) -> "spinach_egg"
+    pepper.containsMatchIn(main) && filled.containsMatchIn(name) -> "stuffed_pepper"
+    friedRice.containsMatchIn(main) -> "veggie_pan"
+    else -> null
+}
+
 private val foods = listOf(
-    "🍠" to Regex("(?:sü(?:ß|ss)kartoffel(?:n|würfel)?)\\b"),
-    "🌮" to Regex("(?:tacos?|quesadillas?)\\b"),
-    "🥪" to Regex("(?:sandwich(?:es)?|baguettes?|toast|panini)\\b"),
-    "🥨" to Regex("(?:breze(?:l|ln|n)?|laugenstangen?)\\b"),
-    "🥐" to Regex("(?:croissants?)\\b"),
-    "🍣" to Regex("(?:sushi|maki)\\b"),
-    "stew" to Regex("(?:suppen?|ragout)\\b"),
-    "rice" to Regex("(?:risotto|paella|reisauflauf|reisgericht)\\b"),
-    "cake" to Regex("(?:waffeln?|strudel|quiche|(?<!reibe)kuchen|tarte)\\b"),
-    "pudding" to Regex("(?:pudding|flammeri|dessert)\\b"),
-    "fruit" to Regex("(?:melone|obstteller|obstbecher|porridge|müsli|joghurt|jogurt|quark|haferbrei)\\b"),
-    "maultaschen" to Regex("(?:dumplings?|pelmeni|pierogi|gyoza)\\b"),
-    "pasta_tomato" to Regex("(?:nudeln?|nudel(?:pfanne|auflauf|gericht)|pasta|spaghetti|spagetti|makk?aroni|tagliatelle|penne|fuss?ili|fusilli|farfalle|rigatoni|linguine|cannelloni|carbonara|hörnchen)\\b"),
-    "egg" to Regex("(?:rührei|spiegeleier|spiegelei|omelett[e]?|bauernfrühstück|frittata|\\bei|eier|senfei|solei)\\b"),
-    "🍄" to Regex("(?:champignons?|pilzpfanne|pilzgeschnetzeltes)\\b"),
-    "hotdog" to Regex("(?:wurst|würstchen|würste|wiener)\\b"),
-    "🍤" to Regex("(?:garnelen?|shrimps?|scampi)\\b"),
-    "fish_fillet" to Regex("(?:fisch|lachs|forelle|scholle|pangasius|kabeljau|matjes|hering|zander|thunfisch)\\b"),
-    "🥩" to Regex("(?:rind|beef|steaks?|hackfleisch|fleischkäse|leberkäse|kass[e]?ler|koteletts?|rippchen|rouladen?|braten|speck|bacon)\\b"),
-    "🥔" to Regex("(?:kartoffeln?|kroketten?|püree)\\b"),
-    "rice" to Regex("(?:\\breis|langkornreis|basmatireis|naturreis|vollkornreis|wildreis|jasminreis)\\b"),
-    "🧀" to Regex("(?:käse|mozzarella|feta|halloumi|camembert)\\b"),
-    "veggie_pan" to Regex("(?:ratatouille|shakshuka|moussaka)\\b"),
-    "🥦" to Regex("(?:brokkoli|blumenkohl|gemüse|grünkohl|wirsing|rotkohl|sauerkraut|\\berbsen|zuckererbsen|maiskolben|\\bmais|auberginen?|paprika(?:schoten?)?|peperoni|linsen|bohnen|kichererbsen|tomaten?)\\b"),
-    "🥕" to Regex("(?:möhren?|karotten?)\\b"),
-    "🥯" to Regex("(?:bagels?)\\b"),
-    "🥖" to Regex("(?:fladenbrot|naan(?:brot)?|brot|brötchen)\\b"),
-    "drumstick" to Regex("hähnchen|hühnchen|huhn|hühner|geflügel|\\bpute|chicken|ent(?:enbrust|enkeule)"),
+    "🍠" to ending("süsskartoffel(?:n|würfel)?"),
+    "🌮" to ending("tacos?|quesadillas?"),
+    "🥪" to ending("sandwich(?:es)?|baguettes?|toast|panini"),
+    "🥨" to ending("breze(?:l|ln|n)?|laugenstangen?"),
+    "🥐" to ending("croissants?"),
+    "🍣" to ending("sushi|maki"),
+    "stew" to ending("ragout|suppen?"),
+    "rice" to ending("risotto|paella|reisgericht"),
+    "yogurt" to ending("quark"),
+    "pudding" to ending("dessert"),
+    "fried_egg" to ending("spiegelei(?:er)?|setzei(?:er)?"),
+    "rice_pudding" to ending("müsli"),
+    "egg" to ending("""rührei|omelett[e]?|bauernfrühstück|frittata|\bei|eier|senfei|solei|shakshuka"""),
+    "🍄" to ending("champignons?|pilzpfanne"),
+    "bratwurst" to ending("wurst|würstchen|würste|wiener"),
+    "🍤" to ending("garnelen?|shrimps?|scampi"),
+    "fish_fillet" to ending("fisch|lachs|forelle|scholle|pangasius|kabeljau|matjes|hering|zander|thunfisch"),
+    "🥩" to ending("rind|beef|steaks?|hackfleisch|fleischkäse|leberkäse|kass[e]?ler|koteletts?|rippchen|rouladen?|speck|bacon"),
+    "🥔" to ending("""kartoffeln?|kroketten?|\bpüree"""),
+    "rice" to rice,
+    "🧀" to ending("käse|mozzarella|feta|halloumi|camembert"),
+    "vegetables" to ending("""gemüseteller|gemüsespiess(?:en?)?|gemüseplatte|spinat|brokkoli|broccoli|blumenkohl|gemüse|grünkohl|wirsing|rotkohl|sauerkraut|erbsen(?:püree)?|maiskolben|\bmais|auberginen?|paprika(?:schoten?)?|peperoni|linsen|bohnen|tomaten?"""),
+    "🥕" to ending("möhren?|karotten?"),
+    "🥯" to ending("bagels?"),
+    "🥖" to ending("fladenbrot|naan(?:brot)?|brot|brötchen"),
+    "drumstick" to Regex("""hähnchen|hühnchen|huhn|hühner|geflügel|\bpute|chicken"""),
     "🥩" to Regex("schwein|fleisch|hackbraten"),
     "🥔" to Regex("kartoffel"),
-    "🥦" to Regex("\\b(?:vegetarisch|vegan)(?:e[rsnm]?)?\\b"),
-)
-
-private val special = listOf(
-    "fruit" to Regex("(?:obstsalat|fruchtsalat|früchtesalat)\\b"),
-    "salad" to Regex("(?:salat(?:teller|bar|buffet|schale|bowl|e)?|bowl)\\b"),
-    "pizza" to Regex("pizza|pizzen|pizzabrötchen|pizzaschnecken?|flammkuchen"),
-    "burger" to Regex("burger"),
-    "wrap" to Regex("wraps?|burritos?|dürüm|enchiladas?"),
-    "falafel" to Regex("falafeln?|döner|kebab|kebap|pita"),
-    "nuggets" to Regex("nuggets?\\b"),
-    "patties" to Regex("frikadellen?\\b|bratlinge?\\b|buletten?\\b|fleischpflanzerl\\b"),
-    "gnocchi" to Regex("gnocchi"),
-    "fricassee" to Regex("frikassee\\b"),
-    "goulash" to Regex("gulasch\\b"),
-    "cevapcici" to Regex("[cćč]evap[cč]i[cć]i\\b"),
-    "gyros" to Regex("gyros"),
-    "germknoedel" to Regex("germknödeln?|dampfnudeln?|hefekl[oö](?:ß|ss|e)"),
-    "lasagna" to Regex("lasagn[ae]\\b"),
-    "tortellini" to Regex("tortell[io]ni\\b"),
-    "maultaschen" to Regex("maultaschen?|ravioli|schlutzkrapfen|teigtaschen?"),
-    "spaetzle" to Regex("spätzl[ei]\\b"),
-    "bolognese" to Regex("bolognese\\b"),
-    "mac_cheese" to Regex("mac\\s*(?:&|and|und)\\s*cheese|käsenudeln?|käsemakk?aroni"),
-    "strips" to Regex("geschnetzelte|bruststreifen|fleischstreifen|hähnchenstreifen|putenstreifen|stroganoff"),
-    "cutlet" to Regex("schnitzel|cordon bleu"),
-    "sticks" to Regex("fischstäbchen|fischsticks"),
-    "fish_fillet" to Regex("backfisch|fischfilets?|seelachs(?:filet)?|schlemmerfilet|lachsfilets?|pangasius|kabeljau|zander|scholle"),
-    "chicken_breast" to Regex("hähnchenbrust(?:filet)?|hähnchenfilet|putenbrust(?:filet)?|putensteak|geflügelbrust"),
-    "drumstick" to Regex("drumsticks?|hähnchenkeulen?|hähnchenschenkel|hühnerkeulen?|hühnerschenkel|chicken\\s*wings|geflügelkeulen?|entenkeulen?"),
-    "gratin" to Regex("auflauf|gratin"),
-    "balls" to Regex("hackbällchen|fleischbällchen|klopse?|köttbullar"),
-    "sausage" to Regex("curryw(?:urst|ürste)\\b"),
-    "bratwurst" to Regex("(?:rost)?bratw(?:urst|ürste|ürstchen)\\b|bockw(?:urst|ürste|ürstchen)\\b"),
-    "hotdog" to Regex("hot\\s*dogs?|würstchen\\s+im\\s+schlafrock|wiener\\s*würstchen|wienerle"),
-    "chili" to Regex("chili\\s+(?:con|sin)\\s+carne|\\bchili\\b"),
-    "curry" to Regex("curry(?!wurst|würst)(?:s|gericht|pfanne|topf)?\\b|\\bdh?al\\b"),
-    "cream_soup" to Regex("(?:kürbis|tomaten|brokkoli|blumenkohl|champignon|pilz|spargel|möhren|karotten|kartoffel)?cremesuppen?|(?:kürbis|tomaten)suppen?"),
-    "noodle_soup" to Regex("(?:hühner)?nudelsuppen?|hühnersuppen?|ramen|\\bpho\\b"),
-    "stew" to Regex("eintöpfe|eintopf|gemüsesuppen?|kartoffelsuppen?|erbsensuppen?|linsensuppen?|bohnensuppen?|gulaschsuppen?|knödelsuppen?"),
-    "stuffed_pepper" to Regex("gefüllte\\s+(?:paprika|aubergine|zucchini)|paprikaschoten?"),
-    "spinach_egg" to Regex("(?:rahm|blatt)?spinat\\b"),
-    "baked_potato" to Regex("(?:ofen|folien|back)kartoffeln?\\b"),
-    "fries" to Regex("pommes(?:\\s*frites)?|potato\\s*wedges|kartoffelecken|bratkartoffeln?"),
-    "quark" to Regex("pellkartoffeln?|quarkkeulchen|quarkküchlein"),
-    "pancake" to Regex("pfannkuchen|eierkuchen|kaiserschmarrn?|crepes?|pancakes?|plinsen|palatschinken"),
-    "rice_pudding" to Regex("milchreis|grießbrei|grießflammeri"),
-    "veggie_pan" to Regex("(?:gemüse|reis|asia|tofu|hirten|schupfnudel|bauern)pfannen?\\b|\\bwok\\b"),
-    "fritters" to Regex("(?:kartoffelpuffer|röstis?|reibekuchen|reiberdatschi)\\b"),
-    "dumplings" to Regex("(?:knödeln?|klößen?|kloß)\\b"),
-    "mash" to Regex("kartoffelbrei|kartoffelpüree|kartoffelstampf"),
-)
-
-private val specialFull = listOf(
-    "bolognese" to Regex("bolognese\\b"),
-    "pasta_tomato" to Regex("(?:nudeln?|pasta|spaghetti|spagetti|penne|fuss?ili|farfalle|rigatoni|tagliatelle|makk?aroni|hörnchen).*tomatens(?:oße|auce)", RegexOption.DOT_MATCHES_ALL),
-    "mac_cheese" to Regex("(?:nudeln?|pasta|penne|makk?aroni|hörnchen).*käses(?:oße|auce|ahne)", RegexOption.DOT_MATCHES_ALL),
-    "baked_potato" to Regex("(?:ofen|folien|back)kartoffeln?"),
-    "quark" to Regex("(?:pell)?kartoffeln?.*quark", RegexOption.DOT_MATCHES_ALL),
-    "spinach_egg" to Regex("(?:rahm|blatt)?spinat.*\\bei(?:er)?\\b", RegexOption.DOT_MATCHES_ALL),
-    "curry" to Regex("curry(?!wurst|würst)s?\\b"),
+    "🥦" to ending("""\b(?:vegetarisch|vegan)(?:e[rsnm]?)?"""),
 )
 
 val illustrations = mapOf(
@@ -135,83 +172,129 @@ val illustrations = mapOf(
     "nuggets" to (R.drawable.dish_nuggets to "Nuggets"),
     "chicken_breast" to (R.drawable.dish_chicken_breast to "Hähnchenbrust"),
     "drumstick" to (R.drawable.dish_drumstick to "Hähnchenkeule"),
-    "patties" to (R.drawable.dish_patties to "Frikadelle"),
-    "balls" to (R.drawable.dish_balls to "Klopse"),
+    "roast" to (R.drawable.dish_roast to "Braten"),
     "strips" to (R.drawable.dish_strips to "Geschnetzeltes"),
     "fricassee" to (R.drawable.dish_fricassee to "Frikassee"),
     "goulash" to (R.drawable.dish_goulash to "Gulasch"),
+    "patties" to (R.drawable.dish_patties to "Frikadelle"),
+    "balls" to (R.drawable.dish_balls to "Klopse"),
     "cevapcici" to (R.drawable.dish_cevapcici to "Ćevapčići"),
+    "skewer" to (R.drawable.dish_skewer to "Fleischspieß"),
     "gyros" to (R.drawable.dish_gyros to "Gyros"),
-    "sausage" to (R.drawable.dish_sausage to "Currywurst"),
     "bratwurst" to (R.drawable.dish_bratwurst to "Bratwurst"),
-    "hotdog" to (R.drawable.dish_hotdog to "Hot Dog"),
     "sticks" to (R.drawable.dish_sticks to "Fischstäbchen"),
     "fish_fillet" to (R.drawable.dish_fish_fillet to "Backfisch"),
-    "bolognese" to (R.drawable.dish_bolognese to "Bolognese"),
     "pasta_tomato" to (R.drawable.dish_pasta_tomato to "Tomatenpasta"),
+    "bolognese" to (R.drawable.dish_bolognese to "Bolognese"),
+    "pesto" to (R.drawable.dish_pesto to "Pasta mit grünem Pesto"),
     "mac_cheese" to (R.drawable.dish_mac_cheese to "Käsenudeln"),
     "spaetzle" to (R.drawable.dish_spaetzle to "Spätzle"),
-    "lasagna" to (R.drawable.dish_lasagna to "Lasagne"),
-    "tortellini" to (R.drawable.dish_tortellini to "Tortellini"),
     "gnocchi" to (R.drawable.dish_gnocchi to "Gnocchi"),
+    "tortellini" to (R.drawable.dish_tortellini to "Tortellini"),
     "maultaschen" to (R.drawable.dish_maultaschen to "Maultaschen"),
+    "lasagna" to (R.drawable.dish_lasagna to "Lasagne"),
     "gratin" to (R.drawable.dish_gratin to "Auflauf"),
     "veggie_pan" to (R.drawable.dish_veggie_pan to "Gemüsepfanne"),
     "stuffed_pepper" to (R.drawable.dish_stuffed_pepper to "Gefüllte Paprika"),
+    "salad" to (R.drawable.dish_salad to "Salat-Bowl"),
+    "vegetables" to (R.drawable.dish_vegetables to "Gemüseteller"),
     "spinach_egg" to (R.drawable.dish_spinach_egg to "Spinat mit Ei"),
+    "egg" to (R.drawable.dish_egg to "Rührei"),
+    "fried_egg" to (R.drawable.dish_fried_egg to "Spiegelei"),
     "stew" to (R.drawable.dish_stew to "Eintopf"),
     "cream_soup" to (R.drawable.dish_cream_soup to "Cremesuppe"),
     "noodle_soup" to (R.drawable.dish_noodle_soup to "Nudelsuppe"),
     "chili" to (R.drawable.dish_chili to "Chili"),
+    "rice" to (R.drawable.dish_rice to "Reis"),
     "curry" to (R.drawable.dish_curry to "Curry"),
-    "salad" to (R.drawable.dish_salad to "Salatteller"),
-    "pizza" to (R.drawable.dish_pizza to "Pizza"),
-    "burger" to (R.drawable.dish_burger to "Burger"),
-    "wrap" to (R.drawable.dish_wrap to "Wrap"),
-    "falafel" to (R.drawable.dish_falafel to "Falafel"),
+    "fried_potatoes" to (R.drawable.dish_fried_potatoes to "Bratkartoffeln"),
     "fries" to (R.drawable.dish_fries to "Pommes"),
     "fritters" to (R.drawable.dish_fritters to "Puffer"),
-    "dumplings" to (R.drawable.dish_dumplings to "Klöße"),
     "mash" to (R.drawable.dish_mash to "Kartoffelbrei"),
     "quark" to (R.drawable.dish_quark to "Pellkartoffeln mit Quark"),
     "baked_potato" to (R.drawable.dish_baked_potato to "Ofenkartoffel"),
+    "dumplings" to (R.drawable.dish_dumplings to "Klöße"),
     "plate" to (R.drawable.dish_plate to "Mittagessen"),
+    "pizza" to (R.drawable.dish_pizza to "Pizza"),
+    "burger" to (R.drawable.dish_burger to "Burger"),
+    "hotdog" to (R.drawable.dish_hotdog to "Hot Dog"),
+    "sausage" to (R.drawable.dish_sausage to "Currywurst"),
+    "falafel" to (R.drawable.dish_falafel to "Falafel"),
+    "wrap" to (R.drawable.dish_wrap to "Wrap"),
     "pancake" to (R.drawable.dish_pancake to "Pfannkuchen"),
+    "kaiserschmarrn" to (R.drawable.dish_kaiserschmarrn to "Kaiserschmarrn"),
+    "quarkkeulchen" to (R.drawable.dish_quarkkeulchen to "Quarkkeulchen"),
+    "waffle" to (R.drawable.dish_waffle to "Waffel"),
     "rice_pudding" to (R.drawable.dish_rice_pudding to "Milchreis"),
     "germknoedel" to (R.drawable.dish_germknoedel to "Germknödel"),
-    "rice" to (R.drawable.dish_rice to "Reis"),
-    "egg" to (R.drawable.dish_egg to "Rührei"),
-    "pudding" to (R.drawable.dish_pudding to "Pudding"),
-    "fruit" to (R.drawable.dish_fruit to "Obstsalat"),
     "cake" to (R.drawable.dish_cake to "Kuchen"),
+    "pudding" to (R.drawable.dish_pudding to "Pudding"),
+    "yogurt" to (R.drawable.dish_yogurt to "Joghurt"),
+    "fruit" to (R.drawable.dish_fruit to "Obstsalat"),
 )
 
 val categories = mapOf(
-    "Fleisch & Fisch" to listOf(
-        "cutlet", "nuggets", "chicken_breast", "drumstick", "patties", "balls", "strips", "fricassee",
-        "goulash", "cevapcici", "gyros", "sausage", "bratwurst", "hotdog", "sticks", "fish_fillet"
+    "Fleisch, Geflügel & Fisch" to listOf(
+        "cutlet", "nuggets", "chicken_breast", "drumstick", "roast", "strips", "fricassee", "goulash",
+        "patties", "balls", "cevapcici", "skewer", "gyros", "bratwurst", "sticks", "fish_fillet"
     ),
-    "Pasta, Auflauf & Pfanne" to listOf(
-        "bolognese", "pasta_tomato", "mac_cheese", "spaetzle", "lasagna", "tortellini",
-        "gnocchi", "maultaschen", "gratin", "veggie_pan", "stuffed_pepper", "spinach_egg"
+    "Pasta, Aufläufe & Pfannen" to listOf(
+        "pasta_tomato", "bolognese", "pesto", "mac_cheese", "spaetzle", "gnocchi", "tortellini", "maultaschen",
+        "lasagna", "gratin", "veggie_pan", "stuffed_pepper"
     ),
-    "Suppen, Streetfood & Beilagen" to listOf(
-        "stew", "cream_soup", "noodle_soup", "chili", "curry", "salad", "pizza", "burger", "wrap",
-        "falafel", "fries", "fritters", "dumplings", "mash", "quark", "baked_potato", "rice", "egg", "plate"
+    "Gemüse, Salat & Ei" to listOf(
+        "salad", "vegetables", "spinach_egg", "egg", "fried_egg"
     ),
-    "Süßes" to listOf("pancake", "rice_pudding", "germknoedel", "pudding", "fruit", "cake"),
+    "Suppen & Reisgerichte" to listOf(
+        "stew", "cream_soup", "noodle_soup", "chili", "rice", "curry"
+    ),
+    "Kartoffeln & Beilagen" to listOf(
+        "fried_potatoes", "fries", "fritters", "mash", "quark", "baked_potato", "dumplings", "plate"
+    ),
+    "Streetfood" to listOf(
+        "pizza", "burger", "hotdog", "sausage", "falafel", "wrap"
+    ),
+    "Süßspeisen & Desserts" to listOf(
+        "pancake", "kaiserschmarrn", "quarkkeulchen", "waffle", "rice_pudding", "germknoedel", "cake", "pudding",
+        "yogurt", "fruit"
+    ),
     "Weitere Symbole" to "🍠 🥪 🌮 🥨 🥐 🥯 🥖 🍣 🍤 🧀 🥩 🥔 🥦 🍄 🥕 🍎 🍌 🍓 🍦 🍩 🥛".split(" "),
 )
 
 private fun List<Pair<String, Regex>>.match(text: String) = firstOrNull { it.second.containsMatchIn(text) }?.first
-private val splitMain = Regex("""[,;\n]|\b(?:tages)?topping\b|\s+(?:mit|dazu|an|auf|in|zu)\s+""")
+private val splitMain = Regex("""[,;\n+]|\s+(?:mit|dazu|an|auf|in|zu|und(?!\s+cheese\b))\s+""")
+private val sideFirst = Regex("""^(?:[,;+]\s*(?:(?:mit|dazu)\s+)?|\s+(?:mit|und|dazu)\s+)""")
+private val starter = Regex("""^(?:vorsuppe|suppe)[\s,;+]+(?!(?:mit|dazu|aus|und)\b)""")
 private val hyphen = Regex("""(?<=[\p{L}\d])[‐‑–-](?=[\p{L}\d])""")
+private val otherMarker = Regex("«[^»]*»")
 private val Meal.normalized get() = Normalizer.normalize(originalDisplay.lowercase(), Normalizer.Form.NFC)
-    .replace("ê", "e").replace(Regex("«[^»]*»"), "").trim().replace(hyphen, "")
+    .replace("ê", "e").replace("è", "e").replace("ß", "ss").replace(otherMarker, "").trim().replace(hyphen, "")
+
+// Some kitchens list a starch first ("Reis mit Hühnerfrikassee"). Consider only
+// the next component, so a later salad, sauce or dessert cannot win.
+private val mainCourses = setOf(
+    "cutlet", "nuggets", "chicken_breast", "drumstick", "patties", "balls", "strips",
+    "fricassee", "goulash", "cevapcici", "gyros", "sausage", "bratwurst", "sticks",
+    "fish_fillet", "stuffed_pepper", "curry", "chili", "roast", "skewer"
+)
+
+private fun String.beforeSide() = take(splitMain.find(this)?.range?.first ?: length)
 
 val Meal.automatic get(): String {
-    val name = normalized
     if (placeholder) return "plate"
-    val main = name.split(splitMain, limit = 2).first()
-    return special.match(main) ?: specialFull.match(name) ?: foods.match(main) ?: foods.match(name) ?: "plate"
+    val title = normalized
+    val name = title.take(toppingLabel.find(title)?.range?.first ?: title.length).replaceFirst(starter, "")
+    val main = name.beforeSide()
+    val dish = dishes.match(main)
+    if (dish == "mash" || dish == "fries" ||
+        dish == null && (rice.containsMatchIn(main) || potato.containsMatchIn(main))) {
+        val rest = name.substring(main.length)
+        val prefix = sideFirst.find(rest)
+        if (prefix != null) {
+            val next = rest.substring(prefix.range.last + 1).beforeSide()
+            val course = dishes.match(next)
+            if (course != null && course in mainCourses) return course
+        }
+    }
+    return dish ?: combination(main, name) ?: foods.match(main) ?: "plate"
 }

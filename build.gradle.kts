@@ -30,9 +30,9 @@ android {
         applicationId = "org.mensaplan.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
+        versionCode = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionName = "1.2.2"
+        versionName = "1.2.3"
     }
     buildFeatures {
         compose = true

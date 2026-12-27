@@ -53,8 +53,35 @@ class DishTest {
             "Schwäbische Maultaschen mit Zwiebeln" to "maultaschen",
             "Gyros-Reis-Pfanne" to "gyros",
             "Gemüsefrikadelle" to "patties",
-            "Quarkkeulchen" to "quark",
+            "Frikadellen mit Kartoffelbrei" to "patties",
+            "Kartoffelbrei mit Frikadelle" to "patties",
+            "Kartoffelpüree, dazu Gemüsebratlinge" to "patties",
+            "Kartoffelstampf und Buletten" to "patties",
+            "Kartoffelbrei mit Gemüse, danach Joghurt" to "mash",
+            "Spiegeleier mit Bratkartoffeln" to "fried_egg",
+            "Fleischspieß mit Reis" to "skewer",
+            "Gemüsespieß mit Reis" to "vegetables",
+            "Schaschlik mit Pommes" to "skewer",
+            "Zander gebraten mit Petersilienkartoffeln" to "fish_fillet",
+            "Bunter Gemüseteller mit Kräuterdip" to "vegetables",
+            "Fusilli mit Basilikumpesto" to "pesto",
+            "Pasta mit Pesto Rosso" to "pasta_tomato",
+            "Penne mit Tomatenpesto" to "pasta_tomato",
+            "Gnocchi mit Pesto" to "gnocchi",
+            "Joghurt mit Obst" to "yogurt",
+            "Quarkkeulchen" to "quarkkeulchen",
+            "Sächsische Quarkkeulchen mit Apfelmus" to "quarkkeulchen",
+            "Sächsische Quark-Keulchen «V», mit Zimt und Zucker" to "quarkkeulchen",
+            "Quark Keulchen mit Apfelmus" to "quarkkeulchen",
+            "Quarkküchlein mit Beeren" to "quarkkeulchen",
+            "Quarkkäulchen mit Apfelmus" to "quarkkeulchen",
+            "Quarkbällchen" to "quarkkeulchen",
+            "Quarkkuchen" to "cake",
             "Pellkartoffeln mit Kräuterquark" to "quark",
+            "Kartoffeln, dazu Kräuter-Quark" to "quark",
+            "Kräuterquark mit Leinöl und Pellkartoffeln" to "quark",
+            "Pellkartoffeln mit Butter" to "🥔",
+            "Kartoffeln, dazu Quarkkeulchen" to "🥔",
             "Ofenkartoffel mit Quark" to "baked_potato",
             "Knödelsuppe" to "stew",
             "Bunter Gemüseeintopf" to "stew",
@@ -72,7 +99,7 @@ class DishTest {
             "Rahmspinat mit Spiegelei" to "spinach_egg",
             "Gefüllte Paprika mit Reis" to "stuffed_pepper",
             "Pfannkuchen mit Apfelmus" to "pancake",
-            "Kaiserschmarrn" to "pancake",
+            "Kaiserschmarrn" to "kaiserschmarrn",
             "Milchreis mit Zimt und Zucker" to "rice_pudding",
             "Germknödel mit Vanillesoße" to "germknoedel",
             "Kartoffelbrei" to "mash",
@@ -95,12 +122,93 @@ class DishTest {
             "Salatteller mit Melone" to "salad",
             "Frischer Obstsalat mit Joghurt" to "fruit",
             "Obstteller" to "fruit",
-            "Erdbeerjoghurt" to "fruit",
+            "Erdbeerjoghurt" to "yogurt",
+            "Früchtequark mit Kirschen" to "yogurt",
+            "Haferbrei mit Obst" to "rice_pudding",
             "Apfelkuchen" to "cake",
-            "Waffeln" to "cake",
+            "Waffeln" to "waffle",
             "Apfelstrudel" to "cake",
-            "Quiche" to "cake",
+            "Quiche" to "gratin",
             "Currywurstsalat" to "salad",
+            "Hähnchenbrustfilet in Sahnesoße" to "chicken_breast",
+            "Königsberger Klopse mit Kapernsoße" to "balls",
+            "Vegane Hackbällchen in Tomatensoße" to "balls",
+            "Schweineschnitzel mit Kartoffelsalat" to "cutlet",
+            "Schnitzel und Kartoffelsalat" to "cutlet",
+            "Wiener Schnitzel + Pommes" to "cutlet",
+            "Mac und Cheese" to "mac_cheese",
+            "Fischstäbchen, mit Kartoffelpüree «F»" to "sticks",
+            "Cordon-Bleu mit Pommes" to "cutlet",
+            "Würstchen im Schlafrock" to "hotdog",
+            "Bratwürstchen mit Sauerkraut" to "bratwurst",
+            "Hähnchen-Döner im Fladenbrot" to "falafel",
+            "Falafel-Wrap mit Joghurt" to "wrap",
+            "Hähnchenburger mit Salat" to "burger",
+            "Hamburger Pannfisch mit Bratkartoffeln" to "fish_fillet",
+            "Kürbis-Crèmesuppe mit Croutons" to "cream_soup",
+            "Gulaschsuppe mit Brötchen" to "stew",
+            "Tortellinisuppe mit Gemüse" to "noodle_soup",
+            "Gnocchi-Auflauf mit Mozzarella" to "gratin",
+            "Nudelgratin mit Spinat" to "gratin",
+            "Brokkoli-Kartoffel-Auflauf «V»" to "gratin",
+            "Spinat-Ricotta-Tortellini mit Tomatensauce" to "tortellini",
+            "Spinatlasagne" to "lasagna",
+            "Spinat mit Kartoffeln" to "vegetables",
+            "Spiegelei mit Rahmspinat und Kartoffeln" to "spinach_egg",
+            "Senfeier mit Kartoffelpüree" to "egg",
+            "Paprikaschote mit Hackfleisch gefüllt" to "stuffed_pepper",
+            "Rote Paprikaschoten" to "vegetables",
+            "Bratkartoffeln mit Spiegelei" to "fried_potatoes",
+            "Kartoffelrösti mit Apfelmus" to "fritters",
+            "Kartoffelstampf mit Röstzwiebeln" to "mash",
+            "Thüringer Klösse mit Soße" to "dumplings",
+            "Hefeklöße mit Heidelbeeren" to "germknoedel",
+            "Griesbrei mit Kirschen" to "rice_pudding",
+            "Hähnchencurry mit Reis" to "curry",
+            "Reis mit Kichererbsencurry" to "curry",
+            "Gemüsechili mit Baguette" to "chili",
+            "Gemüserisotto «V»" to "rice",
+            "Reispfanne mit Geflügel «G»" to "veggie_pan",
+            "Spaghetti Carbonara" to "mac_cheese",
+            "Fusilli, mit Käse-Sahne-Soße" to "mac_cheese",
+            "Vollkornnudeln mit Linsenbolognese" to "bolognese",
+            "Spaghetti mit Tomatensosse" to "pasta_tomato",
+            "Hähnchen mit Ofenkartoffel" to "drumstick",
+            "Rinderbraten, Kartoffeln mit Kräuterquark" to "roast",
+            "Lachs mit Blattspinat und Ei" to "fish_fillet",
+            "Reis mit Gemüse, dazu Vanillepudding" to "rice",
+            "Hähnchenbrust mit Nudeln und Bolognese" to "chicken_breast",
+            "Fischfilet mit Chili-Soße" to "fish_fillet",
+            "Kräftiger Eintopf mit Wiener Würstchen" to "stew",
+            "Klöße mit Gulasch" to "dumplings",
+            "Apfelkuchen mit Vanillepudding" to "cake",
+            "Kaiserschmarrn mit Apfelmus" to "kaiserschmarrn",
+            "Schokoladenpudding mit Obstsalat" to "pudding",
+            "Salatbuffet. Topping heute: Obstsalat" to "salad",
+            "Obstsalat mit Joghurt" to "fruit",
+            "Bunte Salat-Bowl mit Hähnchenbrust" to "salad",
+            "Buddha Bowl mit Reis und Gemüse" to "salad",
+            "Obst-Bowl mit Beeren" to "fruit",
+            "Suppe, Quarkkeulchen mit Zucker" to "quarkkeulchen",
+            "Suppe mit Gemüse" to "stew",
+            "Rindfleischsuppe mit Nudeln" to "noodle_soup",
+            "Kürbiscremesuppe mit Nudeln" to "cream_soup",
+            "Kartoffeln mit Kräuter-Gurken-Quark" to "quark",
+            "Kartoffelpüree mit Fischstäbchen" to "sticks",
+            "Stampfkartoffeln mit Bratwurst und Kraut" to "bratwurst",
+            "Reis mit Hühnerfrikassee, Obstsalat" to "fricassee",
+            "Basmatireis mit Lachsragout" to "fish_fillet",
+            "Reis mit Gemüse, dazu Fischstäbchen" to "rice",
+            "Gemüseboulette mit Salat" to "patties",
+            "Fischboulette mit Reis" to "patties",
+            "Hähnchenpfanne nach Döner Art" to "gyros",
+            "Chinapfanne mit Tofu" to "veggie_pan",
+            "Ofengemüse mit Kräuterdip" to "veggie_pan",
+            "Gebratener Reis mit Gemüse" to "veggie_pan",
+            "Erbsenpüree mit Karotten" to "vegetables",
+            "Tomatensoße, Nudeln und Käse" to "pasta_tomato",
+            "Penne mit Pilzrahmsoße" to "mac_cheese",
+            "Paprikaschote mit Reisfüllung" to "stuffed_pepper",
         )
         val allPickerIcons = categories.values.flatten()
         for ((title, icon) in examples) {
@@ -108,9 +216,31 @@ class DishTest {
             assertTrue("$title -> $icon", icon in allPickerIcons)
         }
         assertEquals("plate", Meal("", "", "Essen für Menülinie 1", true).automatic)
-        assertEquals(53, illustrations.size)
+        assertEquals(63, illustrations.size)
+        assertEquals(emptySet<String>(), illustrations.keys - examples.values.toSet())
         val customInPicker = categories.filterKeys { it != "Weitere Symbole" }.values.flatten()
         assertEquals(illustrations.size, customInPicker.size)
         assertEquals(illustrations.keys, customInPicker.toSet())
+    }
+
+    @Test fun regionalDishNames() {
+        val fixtures = requireNotNull(javaClass.getResourceAsStream("/regional-dishes.tsv"))
+        fixtures.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                if (line.isBlank() || line.startsWith("#")) continue
+                val (icon, title) = line.split('\t', limit = 2)
+                assertTrue(title, icon in illustrations)
+                assertEquals(title, icon, Meal("", "", title, false).automatic)
+            }
+        }
+    }
+
+    @Test fun pickerNamesIdentifyTheirOwnDishEvenWithSidesOrToppings() {
+        for ((key, artwork) in illustrations) {
+            for (extra in listOf("", " «V», dazu Ofenkartoffeln", " mit Salat", ". Tagestopping heute: Bolognese")) {
+                val title = artwork.second + extra
+                assertEquals(title, key, Meal("", "", title, false).automatic)
+            }
+        }
     }
 }

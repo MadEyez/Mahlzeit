@@ -32,7 +32,7 @@ class WidgetAccountTest {
     @Test fun bothWidgetSizesRenderUnknownAndRetainedOrdersAcrossThemes() {
         val date = monday(today())
         val next = date.plusDays(1)
-        val meal = Meal(date.toString(), "1", "Reis", true, price = "5 €")
+        val meal = Meal(date.toString(), "1", "Sächsische Quarkkeulchen mit Apfelmus", true, price = "5 €")
         val plan = Week(monday(date).toString(), listOf(meal, meal.copy(date = next.toString())),
             savedDays = mapOf(next.toString() to 100L), uncertainDays = setOf(date.toString()))
         val previous = settings.getString("appearance", null)
@@ -52,6 +52,9 @@ class WidgetAccountTest {
                         val cells = view.findViewById<ViewGroup>(R.id.widget_days)
                         fun verify(index: Int, time: String, status: String) {
                             val day = cells.getChildAt(index * 2)
+                            val picture = day.findViewById<android.widget.ImageView>(R.id.widget_picture)
+                            assertEquals(if (height < 136) View.GONE else View.VISIBLE, picture.visibility)
+                            if (picture.visibility == View.VISIBLE) assertNotNull(picture.drawable)
                             val label = day.findViewById<TextView>(R.id.widget_date)
                             val order = day.findViewById<TextView>(R.id.widget_status)
                             assertTrue(label.text.endsWith(time))

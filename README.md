@@ -21,7 +21,7 @@
 
 - **Wochenplan & Heute-Karte:** Aktuelle Woche per Wischen oder Pfeilen durchblättern, mit hervorgehobener blauer Heute-Karte, Wochentagsfilter pro Konto und „Nur gebucht“.
 - **Bestellen, umbuchen & stornieren:** Verbindliche Änderungen erst nach ausdrücklicher Bestätigung mit Konto, Datum, Gericht und — sofern meinIBS ihn liefert — dem Essenspreis.
-- **Gerichte auf einen Blick:** Wähle aus 53 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
+- **Gerichte auf einen Blick:** Wähle aus 63 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
 - **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen nur gespeicherte Daten, ohne Preise oder Guthaben.
 - **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
 - **Mehrere Konten & Offline-Archiv:** Beliebige Konten mit eigenen Anzeigenamen, optional verschlüsselte Anmeldung im Android Keystore, Archiv-Import vergangener Wochen und Warnung bei Daten älter als 48 Stunden.
@@ -42,6 +42,12 @@ Mit JDK 17/21, Android SDK Platform 35, Build Tools 35.0.0 und gesetztem `ANDROI
 ```
 
 Details zu Gerätetests und reproduzierbaren Builds stehen in [BUILD.md](BUILD.md).
+
+## Gerichtssymbole verbessern
+
+Die App wählt das Bild lokal anhand des Menütitels. Ein selbst gewähltes Symbol hat Vorrang. Mit „Automatisch“ aktivierst du wieder die Erkennung.
+
+Für regionale Namen gibt es [Testbeispiele](src/test/resources/regional-dishes.tsv). Ergänze pro Zeile den Symbolschlüssel aus [Dish.kt](src/main/java/org/mensaplan/app/Dish.kt), einen Tabulator und einen anonymisierten Menütitel. Prüfe bei neuen Regeln auch eine andere Beilage und einen ähnlich benannten Gegenfall. Die Beispiele laufen mit `./gradlew testDebugUnitTest`.
 
 ## Lizenz
 
