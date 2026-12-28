@@ -330,14 +330,33 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         WeekBar(start, links, enabled, Modifier.tip(tour, weekTip), layout, { vm.load(monday(today())) }) { target ->
                             scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
                         }
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            page?.let {
-                                Text(planTime(it.stamp, active && vm.live), Modifier.align(Alignment.CenterVertically),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = planFont,
-                                    style = MaterialTheme.typography.bodySmall)
+                    }
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        FlowRow(Modifier.tip(tour, Tip.Filter), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            PlanFilter("Nur gebucht", booked, layout) { vm.put("booked", (!booked).toString()) }
+                            val filtered = weekdays.size < DayOfWeek.entries.size
+                            PlanFilter(if (filtered) "Wochentage (${weekdays.size}/7)" else "Wochentage", filtered, layout) {
+                                chooseDays = true
                             }
-                            TextButton({ if (vm.online) vm.load(start) else vm.loginScreen = true }, enabled = enabled) {
-                                Text(if (vm.online) "Aktualisieren" else "Anmelden", style = layout.label)
+                        }
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End) {
+                            page?.let {
+                                Text(planTime(it.stamp, vm.sample || (active && vm.live)), Modifier.weight(1f, fill = false),
+                                    textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontFamily = planFont, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (vm.online || vm.sample) {
+                                IconButton({ vm.load(start) }, enabled = enabled,
+                                    modifier = Modifier.tip(tour, Tip.Refresh),
+                                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
+                                    Icon(painterResource(R.drawable.refresh), contentDescription = "Aktualisieren")
+                                }
+                            } else {
+                                TextButton({ vm.loginScreen = true }, enabled = enabled) {
+                                    Text("Anmelden", style = layout.label)
+                                }
                             }
                         }
                     }
@@ -346,14 +365,6 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         val datesText = page.uncertainDays.sorted().joinToString { LocalDate.parse(it).label("dd.MM.") }
                         Text("Bestellstatus am $datesText unklar. Bitte vor weiteren Änderungen im Portal prüfen.",
                             color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                    }
-                    FlowRow(Modifier.tip(tour, Tip.Filter), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PlanFilter("Nur gebucht", booked, layout) { vm.put("booked", (!booked).toString()) }
-                        val filtered = weekdays.size < DayOfWeek.entries.size
-                        PlanFilter(if (filtered) "Wochentage (${weekdays.size}/7)" else "Wochentage", filtered, layout) {
-                            chooseDays = true
-                        }
                     }
                     if (hidden.isNotEmpty()) {
                         val datesText = hidden.joinToString { it.label("EE dd.MM.") }
@@ -683,8 +694,9 @@ private fun Import(vm: PlanModel) {
 
 private fun planTime(stamp: Long, live: Boolean): String {
     if (stamp <= 0) return "Stand unbekannt"
-    val formatted = Instant.ofEpochMilli(stamp).atZone(berlin).format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
-    return (if (live) "Stand " else "Gespeichert ") + formatted
+    val time = Instant.ofEpochMilli(stamp).atZone(berlin)
+    return if (live) time.format(DateTimeFormatter.ofPattern("dd.MM.\nHH:mm"))
+    else "Gespeichert " + time.format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
 }
 
 @Composable
@@ -804,7 +816,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                 Box(Modifier.padding(horizontal = if (todayCard) layout.pillPadding else layout.inset,
                     vertical = layout.pillVertical),
                     contentAlignment = Alignment.Center) {
-                    Text(action.label, style = layout.label)
+                    Text(action.buttonLabel(price), style = layout.label, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -838,7 +850,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                         .padding(horizontal = layout.pillPadding, vertical = layout.pillVertical),
                         style = layout.label,
                         color = if (uncertain) Mahlzeit.onOrange else Mahlzeit.onBooked)
-                } else if (price != null) {
+                } else if (price != null && action == null) {
                     Text(price, Modifier.align(Alignment.CenterVertically), style = layout.label)
                 }
                 Spacer(Modifier.weight(1f))

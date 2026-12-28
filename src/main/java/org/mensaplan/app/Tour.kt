@@ -26,11 +26,12 @@ internal enum class Tip(val title: String, val body: String) {
     Balance("Dein Guthaben", "Dein Guthaben steht oben beim Kontonamen. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
     Student("Schülermodus", "Unter „Zugriff und Anmeldung“ legst du die PIN fest oder änderst sie. Mit „Rechte im Schülermodus“ gibst du Buchungen, Essenspreise und Guthaben einzeln frei. Das Schloss zeigt den aktiven Modus an. Nach einem App-Wechsel ist das Kontomenü wieder gesperrt."),
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige."),
+    Refresh("Plan aktualisieren", "Datum und Uhrzeit zeigen, wann der Plan geladen wurde. Tippe auf den Kreispfeil, um die Woche neu zu laden. In der Demo bleiben die Beispieldaten auf deinem Gerät."),
     Widget("Widgets", "Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets → Mahlzeit“ die Ansicht „Heute“ oder „Heute und morgen“ und ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen."),
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
     Icon("Gerichtssymbol", "Tippe auf das Bild, um ein anderes Motiv zu suchen oder aus den Vorschlägen zu wählen. Die Tierköpfe und der Keimling unten links zeigen Angaben deiner Mensa. Tippe darauf, um alle Kennzeichen zu lesen. Sie bleiben beim Bildwechsel gleich."),
     Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
-    Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus und tippe beim gewünschten Gericht auf „Umbuchen“. Prüfe Konto, Datum und Gericht vor dem Bestätigen. Bei „Status unklar“ die Änderung nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
+    Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus und tippe beim gewünschten Gericht auf „Umbuchen“. Bei eingeblendeten Preisen steht der Betrag direkt auf „Bestellen“ oder „Umbuchen“. Prüfe Konto, Datum und Gericht vor dem Bestätigen. Bei „Status unklar“ die Änderung nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
 }
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
@@ -57,6 +58,7 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
             }
             add(Tip.Week)
             add(Tip.Filter)
+            if (vm.sample || vm.online) add(Tip.Refresh)
             if (dish != null) {
                 add(Tip.Icon)
                 add(Tip.Heart)

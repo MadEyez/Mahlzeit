@@ -1,0 +1,3 @@
+Tap the refresh icon next to the filters to reload the weekly menu. The date and time show when the menu was last loaded. You can try this with sample menus in the offline demo.
+
+When prices are enabled and available, they appear on the “Bestellen” (order) and “Umbuchen” (change order) buttons. For existing orders, the price stays next to “Gebucht” (ordered).

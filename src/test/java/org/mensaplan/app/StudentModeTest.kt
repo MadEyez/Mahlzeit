@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StudentModeTest {
+    @Test fun onlyOrderAndChangeShowAnAvailablePrice() {
+        assertEquals("Bestellen · 3,80 €", BookingAction.ORDER.buttonLabel("3,80 €"))
+        assertEquals("Umbuchen · 4,20 €", BookingAction.CHANGE.buttonLabel("4,20 €"))
+        assertEquals("Stornieren", BookingAction.CANCEL.buttonLabel("4,20 €"))
+        for (action in BookingAction.entries) {
+            assertEquals(action.label, action.buttonLabel(null))
+            assertEquals(action.label, action.buttonLabel(" "))
+        }
+    }
+
     @Test fun studentCanCustomizeDishesAndFilters() {
         assertTrue(StudentPermission.THEME in defaultPermissions)
         for (key in listOf("rating:Suppe", "icon:Suppe", "icon:base:kaiserschmarrn", "booked", "weekdays"))

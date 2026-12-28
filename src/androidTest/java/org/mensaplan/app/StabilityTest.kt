@@ -436,6 +436,16 @@ class StabilityTest {
             instrumentation.runOnMainSync { model.demoMode() }
             awaitIdle(model)
             assertTrue(model.sample)
+            val second = model.dates().last()
+            instrumentation.runOnMainSync { model.load(second) }
+            awaitIdle(model)
+            val example = requireNotNull(model.week)
+            assertEquals(second.toString(), example.start)
+            assertTrue(example.stamp > 0)
+            instrumentation.runOnMainSync { model.load(second) }
+            awaitIdle(model)
+            assertEquals(example.meals, model.week?.meals)
+            assertFalse(model.online)
             assertEquals(a, settings.getString("last", null))
             instrumentation.runOnMainSync { model.exitDemo() }
             assertTrue(model.loginScreen)

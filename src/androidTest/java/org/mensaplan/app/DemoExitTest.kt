@@ -49,6 +49,7 @@ class DemoExitTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             repeat(2) {
                 button("Offline-Demo ansehen", click = true)
+                button("Aktualisieren", click = true)
                 button("Demo beenden", click = true)
                 button("Offline-Demo ansehen")
             }

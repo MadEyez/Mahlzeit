@@ -1,0 +1,3 @@
+Mit dem Kreispfeil neben den Filtern aktualisierst du den Wochenplan. Datum und Uhrzeit zeigen den letzten Abruf. In der Offline-Demo kannst du das mit Beispieldaten ausprobieren.
+
+Wenn du Preise eingeblendet hast und die Mensa sie liefert, siehst du den Betrag direkt auf „Bestellen“ und „Umbuchen“. Bei gebuchten Gerichten steht er weiter neben „Gebucht“.

@@ -13,7 +13,10 @@ internal val defaultPermissions = setOf(StudentPermission.RATE, StudentPermissio
 internal enum class BookingAction(val label: String, val permission: StudentPermission) {
     ORDER("Bestellen", StudentPermission.ORDER),
     CHANGE("Umbuchen", StudentPermission.CHANGE),
-    CANCEL("Stornieren", StudentPermission.CANCEL)
+    CANCEL("Stornieren", StudentPermission.CANCEL);
+
+    fun buttonLabel(price: String?) =
+        if (this == CANCEL || price.isNullOrBlank()) label else "$label · $price"
 }
 
 internal data class PlanAccess(val student: Boolean, val permissions: Set<StudentPermission> = defaultPermissions) {

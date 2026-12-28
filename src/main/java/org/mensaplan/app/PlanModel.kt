@@ -39,6 +39,7 @@ private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
 ))).associateBy { LocalDate.parse(it.start) }
 
 private val demoDates = demoWeeks.keys.sorted()
+private fun demoWeek(start: LocalDate) = demoWeeks[start]?.copy(stamp = System.currentTimeMillis())
 
 class PlanModel internal constructor(
     app: Application, private val sessions: Sessions,
@@ -310,7 +311,7 @@ class PlanModel internal constructor(
         val (selected, saved) = withContext(PlanStore.io) {
             val store = PlanStore(context, id)
             val index = store.index()
-            val week = if (id == "demo") demo else
+            val week = if (id == "demo") demoWeek(start) else
                 store.week(start) ?: index.dates.lastOrNull()?.let(store::week)
             ActivePlan(store, index, context.accountAccent(id)) to week
         }
@@ -331,7 +332,7 @@ class PlanModel internal constructor(
 
     internal suspend fun cached(start: LocalDate): Week? {
         val store = plan?.store ?: return null
-        return if (sample) demoWeeks[start] else withContext(PlanStore.io) { store.week(start) }
+        return if (sample) demoWeek(start) else withContext(PlanStore.io) { store.week(start) }
     }
 
     fun dates() = if (sample) demoDates else plan?.dates.orEmpty()
@@ -522,6 +523,10 @@ class PlanModel internal constructor(
         users.firstOrNull()?.let { activate(it) }
     }
     private suspend fun fetch(start: LocalDate) {
+        if (sample) {
+            week = demoWeek(start) ?: return
+            return
+        }
         refreshed = false
         val local = week?.takeIf { it.start == start.toString() } ?: cached(start)
         if (local != null) week = local
