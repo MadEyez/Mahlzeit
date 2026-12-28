@@ -1,0 +1,3 @@
+Try Mahlzeit before signing in. Switch between Mia and Ben, order, change or cancel meals, and watch each sample balance update. Explore student mode, a temporary PIN, the archive and both widget previews. Everything in the demo works offline and is free. The demo theme resets when you leave.
+
+Widgets reuse images to save memory. The app checks unexpected portal data more strictly before placing an order.

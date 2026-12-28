@@ -58,12 +58,16 @@ fun parseWeek(data: JsonObject, start: LocalDate): Week {
         require(!placed.isString)
         val booked = placed.boolean
         val reason = r.text("disableReason")
-        val quantity = r["quantity"]?.jsonPrimitive?.intOrNull
-        val open = reason.isEmpty() && name.isNotEmpty() && r.text("mealType") == "LUNCH" &&
+        // A string such as "0" must not clear an uncertain order or prove
+        // that another, unavailable line has no order.
+        val quantity = r["quantity"]?.jsonPrimitive?.takeUnless { it.isString }?.intOrNull
+        val price = r.money("menuPrice")
+        val open = reason.isEmpty() && name.isNotEmpty() && r.getValue("menuName").jsonPrimitive.isString &&
+            (price != null || r.text("menuPrice").isEmpty()) && r.text("mealType") == "LUNCH" &&
             line in setOf("MENU_1", "MENU_2", "MENU_3") &&
             r["disableOrdering"] == JsonPrimitive(false) && r["disableRemoval"] == JsonPrimitive(false) &&
             r["quantity"] == JsonPrimitive(if (booked) 1 else 0)
-        Meal(date.toString(), line, title, booked, reason, r.money("menuPrice"),
+        Meal(date.toString(), line, title, booked, reason, price,
             r.text("dayMessage"), quantity, open)
     }.sortedBy { it.date }
     // Timestamp only actual reads. A constant JSON default also keeps legacy plans undated.

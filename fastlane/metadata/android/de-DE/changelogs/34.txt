@@ -1,0 +1,3 @@
+Probiere Mahlzeit vor der Anmeldung aus. Wechsle zwischen Mia und Ben, bestelle und storniere Gerichte oder buche um. Beobachte, wie sich das Beispielguthaben ändert. Teste Schülermodus, Demo-PIN, Archiv und beide Widgets. Das alles funktioniert offline und kostenlos. Beim Beenden wird auch das Demo-Design zurückgesetzt.
+
+Die Widgets verwenden weniger Bildspeicher. Die App prüft unerwartete Portalangaben vor einer Bestellung strenger.

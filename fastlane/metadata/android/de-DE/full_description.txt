@@ -1,4 +1,6 @@
-Was gibt es heute in der Mensa? Mahlzeit (früher Mensaplan) zeigt dir den Wochenplan deiner Einrichtung, deine Bestellungen und dein Guthaben bei meinIBS. Wische zur nächsten Woche oder zeige mit „Nur gebucht“ deine Bestellungen an.
+Mahlzeit (früher Mensaplan) ist eine inoffizielle App für meinIBS. Sie wird unabhängig vom Betreiber entwickelt. Sieh dir den Wochenplan deiner Einrichtung, deine Bestellungen und dein Guthaben an. Wische zur nächsten Woche oder zeige mit „Nur gebucht“ deine Bestellungen an.
+
+Probiere die Offline-Demo über den Anmeldefeldern aus. Mia und Ben haben eigene Guthaben, Preise, Favoriten und Filter. Bestelle, buche um oder storniere kostenlos in zwei Beispielwochen. Teste den Schülermodus mit Demo-PIN, zwei Archivwochen zum Nachlesen und die Vorschau beider Widgets. Deine echten Widgets bleiben unverändert. Beim Zurücksetzen oder Beenden der Demo werden auch Demo-PIN und Demo-Design verworfen.
 
 • Mit dem Kreispfeil neben den Filtern lädst du die Woche neu. Datum und Uhrzeit zeigen den letzten Abruf. Eingeblendete Essenspreise stehen direkt auf „Bestellen“ und „Umbuchen“.
 • Wechsle zwischen Konten und vergib eigene Anzeigenamen. Am Anfangsbuchstaben erkennst du das Konto im Plan und im Widget. Die App vergibt automatisch einen blauen Kreis (Denim), ein abgerundetes Quadrat in Petrol und ein pflaumenfarbenes Blatt. Unter „Konto → Einstellungen → Kontofarbe“ kannst du die Zuordnung ändern.
@@ -9,10 +11,12 @@ Was gibt es heute in der Mensa? Mahlzeit (früher Mensaplan) zeigt dir den Woche
 • Im Schülermodus bestimmst du für alle Konten, was dein Kind darf. Erlaube zum Beispiel den Wechsel eines gebuchten Gerichts und sperre Neubestellungen und Stornos. Standardmäßig sind nur Favoriten, Symbole und das Erscheinungsbild freigegeben.
 • Unter „Einstellungen“ kannst du Essenspreise pro Konto einblenden, sofern meinIBS sie liefert. Im Schülermodus gibst du Preise und Guthaben unabhängig voneinander frei. Beide sind anfangs verborgen. Eine fünfstellige PIN schützt das Kontomenü. Nach drei Fehlversuchen beginnt eine Wartezeit. Mit der bisherigen PIN kannst du die PIN ändern. Nach einem App-Wechsel ist das Menü wieder gesperrt.
 • Gerichte bewerten und aus 67 eigenen 3D-Essenssymbolen mit Vorschlägen und Suche wählen.
-• Die Tierköpfe und der Keimling unten links am Bild zeigen die Angaben deiner Mensa zu Geflügel, Rind, Schwein, Fisch und vegetarischen Gerichten. Tippe darauf, um alle Kennzeichen zu lesen. Sie bleiben gleich, wenn du das Gerichtssymbol änderst.
+• Die Tierköpfe und der Keimling unten links am Bild zeigen erkannte Menükürzel für Geflügel, Rind, Schwein, Fisch und vegetarische Gerichte. Tippe darauf, um alle Kennzeichen zu lesen. Sie bleiben gleich, wenn du das Gerichtssymbol änderst.
 • Eine Schritt-für-Schritt-Anleitung direkt im Plan öffnen. Der halb gefüllte Kreis oben rechts öffnet die Auswahl zwischen Hell, Dunkel und Systemstandard, sofern der Wechsel erlaubt ist.
 • Tippe auf den Anfangsbuchstaben und wähle „Archiv“, um vergangene Wochen zu importieren und gespeicherte Pläne offline zu lesen.
 
-Mahlzeit ist ein inoffizieller Client. Für aktuelle Pläne und verbindliche Änderungen brauchst du ein eigenes Konto beim externen Dienst meinIBS und eine Internetverbindung. Welche Funktionen verfügbar sind, hängt von deiner Einrichtung ab. Die Offline-Demo zeigt zwei Beispielwochen ohne Anmeldung. Mit „Zurück zum Plan“ erreichst du nach der Demo wieder deinen vorherigen Offline-Plan.
+Mahlzeit entstand anhand einer Mensa. Bei regionalen Gerichtsnamen können Bilder abweichen. Kürzel für Fisch, Fleisch oder vegetarische Gerichte können je nach Mensa anders verwendet werden. Prüfe Zutaten und Allergene immer im Original bei meinIBS.
+
+Für aktuelle Pläne und verbindliche Änderungen brauchst du ein eigenes meinIBS-Konto und Internet. Der Funktionsumfang hängt von deiner Einrichtung ab.
 
 Die App verbindet sich direkt mit meinIBS. Es gibt keine Werbung und keine Analysedienste. Wenn du „Angemeldet bleiben“ aktivierst, speichert die App die Zugangsdaten verschlüsselt auf deinem Gerät. Abmelden entfernt diese Zugangsdaten.

@@ -13,34 +13,6 @@ import java.time.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 
-private val demo = Week("2026-04-27", listOf(
-    Meal("2026-04-27","1","Spaghetti, mit Tomatensoße «V»",true,"Bestellung geliefert","3,50 €"),
-    Meal("2026-04-27","2","Rindergulasch, mit Brot «R»",false),
-    Meal("2026-04-28","1","Ofenkartoffel, mit Kräuterquark «V»",true),
-    Meal("2026-04-28","2","Reispfanne mit Geflügel «G»",false),
-    Meal("2026-04-29","1","Linsencurry, mit Reis «V»",true,price="3,80 €"),
-    Meal("2026-04-29", "2", "Gemüserisotto «V»", false),
-    Meal("2026-04-30","1","Kartoffelgratin mit Schinken, Gurkensalat «S»",false),
-    Meal("2026-04-30","2","Salatteller. Tagestopping heute: Thunfisch «F»",false),
-    Meal("2026-05-01","1","Tag der Arbeit",false,"Mensa geschlossen")
-))
-
-private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
-    Meal("2026-05-04", "1", "Gemüselasagne «V»", true),
-    Meal("2026-05-04", "2", "Fischstäbchen, mit Kartoffelpüree «F»", false),
-    Meal("2026-05-05", "1", "Hähnchenfrikassee, mit Reis «G»", true),
-    Meal("2026-05-05", "2", "Rührei, mit Kartoffeln «V»", false),
-    Meal("2026-05-06", "1", "Kartoffelpuffer, mit Apfelmus «V»", true),
-    Meal("2026-05-06", "2", "Vanillepudding, mit Kirschen «V»", false),
-    Meal("2026-05-07", "1", "Salatteller. Tagestopping, Feta «V»", true),
-    Meal("2026-05-07", "2", "Obstsalat, mit Joghurt «V»", false),
-    Meal("2026-05-08", "1", "Spätzle, mit Pilzsoße «V»", false),
-    Meal("2026-05-08", "2", "Apfelkuchen «V»", false)
-))).associateBy { LocalDate.parse(it.start) }
-
-private val demoDates = demoWeeks.keys.sorted()
-private fun demoWeek(start: LocalDate) = demoWeeks[start]?.copy(stamp = System.currentTimeMillis())
-
 class PlanModel internal constructor(
     app: Application, private val sessions: Sessions,
     private val settings: SharedPreferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE),
@@ -49,6 +21,10 @@ class PlanModel internal constructor(
     constructor(app: Application) : this(app, Sessions())
 
     private val context = app
+    private var demoPlans = emptyMap<DemoAccount, DemoPlan>()
+    private var demo by mutableStateOf<DemoPlan?>(null)
+    private var demoStudent by mutableStateOf<DemoStudent?>(null)
+    internal val demoAccount get() = demo?.account
     val remembered get() = account?.let(vault::containsId) == true
     private class RemovalFailed : Exception()
 
@@ -88,37 +64,53 @@ class PlanModel internal constructor(
     val users get() = sessions.users
     private val portal get() = sessions.client(user)
     private val pins = LoginVault(app, "student-pin-v1")
-    internal var student by mutableStateOf(settings.getBoolean("student", false))
-        private set
+    private var deviceStudent by mutableStateOf(settings.getBoolean("student", false))
+    internal val deviceLocked get() = deviceStudent
+    internal val student get() = deviceStudent || (demoStudent?.active == true)
     internal var accessGeneration by mutableIntStateOf(0)
         private set
 
-    internal var permissions by mutableStateOf(
+    private var devicePermissions by mutableStateOf(
         settings.getStringSet("studentPermissions", null)?.let { names ->
             StudentPermission.entries.filterTo(mutableSetOf()) { it.name in names }
         } ?: defaultPermissions
     )
-        private set
+    internal val permissions get() =
+        if (sample && !deviceStudent) demoStudent?.permissions ?: defaultPermissions else devicePermissions
 
     private val access by derivedStateOf { PlanAccess(student, permissions) }
     internal val showPrices get() = access.showPrices(preference("prices") == "true")
 
     internal fun allows(permission: StudentPermission) = access.allows(permission)
 
-    // Only called from the PIN-protected account sheet.
-    internal fun savePermissions(value: Set<StudentPermission>, saved: () -> Unit = {}) = runTask {
-        val rights = value.toSet()
-        if (withContext(Dispatchers.IO) { settings.saveRights(rights) }) {
-            permissions = rights
+    // Only called from the PIN-protected account or demo sheet.
+    internal fun savePermissions(value: Set<StudentPermission>, saved: () -> Unit = {}) {
+        if (sample) {
+            if (busy || deviceStudent) return
+            val guard = demoStudent ?: return
+            guard.savePermissions(value)
             confirm = null
+            icons = null
+            notice = ""
             saved()
-        } else {
-            notice = "Rechte konnten nicht gespeichert werden."
+            return
+        }
+        runTask {
+            val rights = value.toSet()
+            if (withContext(Dispatchers.IO) { settings.saveRights(rights) }) {
+                devicePermissions = rights
+                confirm = null
+                icons = null
+                saved()
+            } else {
+                notice = "Rechte konnten nicht gespeichert werden."
+            }
         }
     }
 
     internal fun allowedAction(target: Meal): BookingAction? {
         val shown = week ?: return null
+        demo?.let { return it.action(shown, target, access) }
         if (!online || !refreshed) return null
         return access.action(shown, target)
     }
@@ -127,10 +119,12 @@ class PlanModel internal constructor(
         if (student) accessGeneration++
     }
 
-    internal val hasPin get() = student || pins.contains("student")
+    internal val hasPin get() =
+        if (sample && !deviceStudent) demoStudent?.hasPin == true else deviceStudent || pins.contains("student")
 
-    internal var attempts by mutableStateOf(PinAttempts())
-        private set
+    private var deviceAttempts by mutableStateOf(PinAttempts())
+    internal val attempts get() =
+        if (sample && !deviceStudent) demoStudent?.attempts ?: PinAttempts() else deviceAttempts
     private val boot by lazy { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1) }
 
     private fun persistAttempts(state: PinAttempts): Boolean {
@@ -144,7 +138,7 @@ class PlanModel internal constructor(
     }
 
     private suspend fun restoreAttempts() {
-        attempts = withContext(Dispatchers.IO) {
+        deviceAttempts = withContext(Dispatchers.IO) {
             val stored = PinAttempts(settings.getInt("pinFailures", 0), settings.getLong("pinElapsedUntil", 0L))
             val sameBoot = boot >= 0 && settings.getInt("pinBoot", -1) == boot
             val state = stored.restore(sameBoot, SystemClock.elapsedRealtime(),
@@ -156,79 +150,125 @@ class PlanModel internal constructor(
 
     private suspend fun verifyExistingPin(pin: String): String? {
         val (next, error) = withContext(Dispatchers.IO) {
-            attempts.verify(pin, SystemClock.elapsedRealtime()) {
+            deviceAttempts.verify(pin, SystemClock.elapsedRealtime()) {
                 try { pins.password("student") } catch (_: VaultUnavailable) { null }
             }
         }
-        if (next != attempts) {
-            attempts = next
+        if (next != deviceAttempts) {
+            deviceAttempts = next
             if (!withContext(Dispatchers.IO) { persistAttempts(next) })
                 return "PIN-Versuche konnten nicht gespeichert werden."
         }
         return error
     }
 
-    internal fun verifyStudentPin(pin: String, confirmation: String, accountAccess: Boolean, done: (String?) -> Unit) = runTask {
-        val generation = accessGeneration
-        val configured = accountAccess || hasPin
-        if (student != accountAccess) return@runTask done("Bitte das Kontomenü erneut öffnen.")
-        val validation = if (configured) verifyExistingPin(pin) else checkPin(pin, confirmation, false, null)
-        val error = if (validation != null || accountAccess) validation else withContext(Dispatchers.IO) {
-            try {
-                if (!configured) pins.save("student", pin)
-                check(settings.saveStudentMode(true))
-                null
-            } catch (_: Exception) {
-                "Schülermodus konnte nicht gespeichert werden."
+    internal fun verifyStudentPin(pin: String, confirmation: String, accountAccess: Boolean, done: (String?) -> Unit) {
+        if (sample) {
+            if (busy) return
+            if (deviceStudent) return done("Geräte-Schülermodus ist aktiv.")
+            val guard = demoStudent ?: return done("Bitte das Demo-Menü erneut öffnen.")
+            val generation = accessGeneration
+            val error = guard.verifyPin(pin, confirmation, accountAccess, SystemClock.elapsedRealtime())
+            if (error == null && !accountAccess) {
+                confirm = null
+                icons = null
+                notice = ""
             }
+            if (generation == accessGeneration) done(error)
+            return
         }
-        if (error == null && !accountAccess) {
-            confirm = null
-            icons = null
-            student = true
+        runTask {
+            val generation = accessGeneration
+            val configured = accountAccess || hasPin
+            if (deviceStudent != accountAccess) return@runTask done("Bitte das Kontomenü erneut öffnen.")
+            val validation = if (configured) verifyExistingPin(pin) else checkPin(pin, confirmation, false, null)
+            val error = if (validation != null || accountAccess) validation else withContext(Dispatchers.IO) {
+                try {
+                    if (!configured) pins.save("student", pin)
+                    check(settings.saveStudentMode(true))
+                    null
+                } catch (_: Exception) {
+                    "Schülermodus konnte nicht gespeichert werden."
+                }
+            }
+            if (error == null && !accountAccess) {
+                confirm = null
+                icons = null
+                deviceStudent = true
+            }
+            if (generation == accessGeneration) done(error)
         }
-        if (generation == accessGeneration) done(error)
     }
 
     internal fun changeStudentPin(current: String, replacement: String, confirmation: String,
-                                  done: (String?) -> Unit) = runTask {
-        val generation = accessGeneration
-        val error = verifyExistingPin(current)
-            ?: checkReplacement(current, replacement, confirmation)
-            ?: withContext(Dispatchers.IO) {
-                try {
-                    pins.save("student", replacement)
-                    null
-                } catch (_: Exception) {
-                    "Die neue PIN konnte nicht gespeichert werden."
+                                  done: (String?) -> Unit) {
+        if (sample) {
+            if (busy) return
+            if (deviceStudent) return done("Geräte-Schülermodus ist aktiv.")
+            val guard = demoStudent ?: return done("Bitte das Demo-Menü erneut öffnen.")
+            val generation = accessGeneration
+            val error = guard.changePin(current, replacement, confirmation, SystemClock.elapsedRealtime())
+            if (error == null) notice = "Demo-PIN geändert."
+            if (generation == accessGeneration) done(error)
+            return
+        }
+        runTask {
+            val generation = accessGeneration
+            val error = verifyExistingPin(current)
+                ?: checkReplacement(current, replacement, confirmation)
+                ?: withContext(Dispatchers.IO) {
+                    try {
+                        pins.save("student", replacement)
+                        null
+                    } catch (_: Exception) {
+                        "Die neue PIN konnte nicht gespeichert werden."
+                    }
                 }
-            }
-        if (error == null) notice = "PIN geändert."
-        if (generation == accessGeneration) done(error)
-    }
-
-    // The account sheet is only composed after PIN verification while student mode is on.
-    internal fun disableStudentMode(close: () -> Unit) = runTask {
-        if (!student) return@runTask
-        if (withContext(Dispatchers.IO) { settings.saveStudentMode(false) }) {
-            student = false
-            close()
-        } else {
-            notice = "Schülermodus konnte nicht deaktiviert werden."
+            if (error == null) notice = "PIN geändert."
+            if (generation == accessGeneration) done(error)
         }
     }
 
-    internal var appearance by mutableStateOf(Appearance.entries.firstOrNull {
+    // The account or demo sheet is only composed after PIN verification while student mode is on.
+    internal fun disableStudentMode(close: () -> Unit) {
+        if (sample) {
+            if (busy || deviceStudent) return
+            val guard = demoStudent ?: return
+            if (!guard.active) return
+            guard.disable()
+            notice = ""
+            close()
+            return
+        }
+        runTask {
+            if (!deviceStudent) return@runTask
+            if (withContext(Dispatchers.IO) { settings.saveStudentMode(false) }) {
+                deviceStudent = false
+                close()
+            } else {
+                notice = "Schülermodus konnte nicht deaktiviert werden."
+            }
+        }
+    }
+
+    private var deviceAppearance by mutableStateOf(Appearance.entries.firstOrNull {
         it.name == settings.getString("appearance", null)
     } ?: Appearance.SYSTEM)
-        private set
+    private var demoAppearance by mutableStateOf<Appearance?>(null)
+    internal val appearance get() = demoAppearance ?: deviceAppearance
 
-    internal fun chooseAppearance(value: Appearance) = runTask {
-        if (!allows(StudentPermission.THEME)) return@runTask
-        if (withContext(Dispatchers.IO) { settings.saveAppearance(value) }) {
-            appearance = value
-        } else {
-            notice = "Erscheinungsbild konnte nicht gespeichert werden."
+    internal fun chooseAppearance(value: Appearance) {
+        if (busy || !allows(StudentPermission.THEME)) return
+        if (sample) {
+            demoAppearance = value
+            return
+        }
+        runTask {
+            if (withContext(Dispatchers.IO) { settings.saveAppearance(value) }) {
+                deviceAppearance = value
+            } else {
+                notice = "Erscheinungsbild konnte nicht gespeichert werden."
+            }
         }
     }
 
@@ -240,13 +280,15 @@ class PlanModel internal constructor(
         @Volatile var erased = false
     }
 
+    private data class LoadedPlan(val store: PlanStore, val index: PlanStore.Index, val accent: AccountAccent, val week: Week?)
+
     private var plan by mutableStateOf<ActivePlan?>(null)
-    internal val accent get() = plan?.accent ?: AccountAccent.DENIM
+    internal val accent get() = demoAccount?.accent ?: plan?.accent ?: AccountAccent.DENIM
     internal val account get() = plan?.store?.id
-    val headerName: String get() = if (sample) "Demo" else
+    val headerName: String get() = demoAccount?.label ?:
         sessions.displayName(user, preference("alias")).ifBlank { accountLabel }
     val accountLabel: String get() {
-        if (sample) return "Offline-Demo · Beispieldaten"
+        demoAccount?.let { return "${it.label} · Offline-Demo" }
         val alias = sessions.displayName(user, preference("alias"))
         val id = user.ifEmpty { "Offline · " + account.orEmpty().take(6).uppercase() }
         return if (alias.isBlank()) id else "$alias · $id"
@@ -259,7 +301,7 @@ class PlanModel internal constructor(
         val label = sessions.displayName(name, alias)
         return AccountBadge(if (label.isBlank()) name else "$label · $name", accent)
     }
-    val sample get() = account == "demo"
+    val sample get() = demo != null
     val active get() = account != null
     var online by mutableStateOf(false)
         private set
@@ -308,34 +350,34 @@ class PlanModel internal constructor(
     // Publish the account, its preferences and its cached week together. An
     // asynchronous load must never pair a new account with the previous plan.
     private suspend fun select(id: String, start: LocalDate) {
-        val (selected, saved) = withContext(PlanStore.io) {
+        val loaded = withContext(PlanStore.io) {
             val store = PlanStore(context, id)
             val index = store.index()
-            val week = if (id == "demo") demoWeek(start) else
-                store.week(start) ?: index.dates.lastOrNull()?.let(store::week)
-            ActivePlan(store, index, context.accountAccent(id)) to week
+            val week = store.week(start) ?: index.dates.lastOrNull()?.let(store::week)
+            LoadedPlan(store, index, context.accountAccent(id), week)
         }
-        plan = selected
-        week = saved
+        plan = ActivePlan(loaded.store, loaded.index, loaded.accent)
+        week = loaded.week
         user = ""
         refreshed = false
         online = false
         confirm = null
         icons = null
         setup = false
-        loginScreen = saved == null
-        if (!sample && settings.getString("last", null) != id) {
+        loginScreen = loaded.week == null
+        if (settings.getString("last", null) != id) {
             withContext(Dispatchers.IO) { settings.commitResult { putString("last", id) } }
-            if (student) context.refreshWidgets()
+            if (deviceStudent) context.refreshWidgets()
         }
     }
 
     internal suspend fun cached(start: LocalDate): Week? {
+        demo?.let { return it.week(start) }
         val store = plan?.store ?: return null
-        return if (sample) demoWeek(start) else withContext(PlanStore.io) { store.week(start) }
+        return withContext(PlanStore.io) { store.week(start) }
     }
 
-    fun dates() = if (sample) demoDates else plan?.dates.orEmpty()
+    fun dates() = demo?.dates ?: plan?.dates.orEmpty()
 
     private suspend fun save(value: Week) {
         val selected = requireNotNull(plan)
@@ -348,7 +390,7 @@ class PlanModel internal constructor(
 
     fun preference(key: String): String {
         revision
-        return plan?.preferences?.get(key).orEmpty()
+        return (demo?.preferences ?: plan?.preferences)?.get(key).orEmpty()
     }
 
     // Only the PIN-protected account sheet can change a student account's alias.
@@ -356,7 +398,7 @@ class PlanModel internal constructor(
 
     internal fun chooseAccent(value: AccountAccent) {
         val selected = plan ?: return
-        if (student || selected.closed || selected.store.id == "demo" || selected.accent == value) return
+        if (student || selected.closed || selected.accent == value) return
         context.saveAccent(selected.store.id, value)
         selected.accent = value
         context.refreshWidgets()
@@ -366,6 +408,11 @@ class PlanModel internal constructor(
         if (access.allowsPreference(key)) savePreference(key, value)
     }
     private fun savePreference(key: String, value: String) {
+        demo?.let {
+            it.preferences[key] = value
+            revision++
+            return
+        }
         val selected = plan ?: return
         selected.preferences[key] = value
         revision++
@@ -376,8 +423,10 @@ class PlanModel internal constructor(
         }
     }
 
+    // Demo actions are synchronous and local. Reject even a late login or
+    // account callback from a screen that has already been replaced.
     private fun runTask(block: suspend () -> Unit): Job? {
-        if (busy) return null
+        if (busy || sample) return null
         busy = true
         notice = ""
         return viewModelScope.launch {
@@ -411,10 +460,12 @@ class PlanModel internal constructor(
                 revision++
                 progress = ""
                 busy = false
-                if (online && user in users) {
-                    context.registerWidgetAccount(accountId(user))
+                if (!sample) {
+                    if (online && user in users) {
+                        context.registerWidgetAccount(accountId(user))
+                    }
+                    context.refreshWidgets()
                 }
-                context.refreshWidgets()
             }
         }
     }
@@ -437,7 +488,8 @@ class PlanModel internal constructor(
     suspend fun openWidget(id: Int) {
         snapshotFlow { busy }.first { !it }
         val target = context.widgetAccount(id) ?: return
-        if (student && target != account) return
+        val realAccount = beforeDemo?.plan?.store?.id ?: account
+        if (deviceStudent && target != realAccount) return
         val name = users.firstOrNull { accountId(it) == target }
         val start = monday(today())
         if (sample) exitDemo()
@@ -467,31 +519,90 @@ class PlanModel internal constructor(
         icons = null
         online = true
         loginScreen = false
-        setup = !student && preference("configured").isEmpty()
+        setup = !deviceStudent && preference("configured").isEmpty()
         fetch(start)
     }
 
-    private data class OfflinePlan(val plan: ActivePlan?, val week: Week?, val user: String)
+    private data class OfflinePlan(val plan: ActivePlan?, val week: Week?, val user: String, val online: Boolean)
     private var beforeDemo: OfflinePlan? = null
 
     fun demoMode() {
         if (busy || sample || sessions.users.isNotEmpty()) return
-        runTask {
-            beforeDemo = OfflinePlan(plan, week, user)
-            select("demo", LocalDate.parse(demo.start))
-        }
+        beforeDemo = OfflinePlan(plan, week, user, online)
+        plan = null
+        user = ""
+        online = false
+        refreshed = false
+        setup = false
+        loginScreen = false
+        startDemo()
     }
+
+    internal fun demoWidgetAccounts(): List<DemoAccount> =
+        if (!sample) emptyList()
+        else if (student) listOfNotNull(demoAccount)
+        else DemoAccount.entries
+
+    internal fun demoWidgetDays(account: DemoAccount, wide: Boolean): Map<LocalDate, WidgetDay> {
+        revision
+        if (!sample) return emptyMap()
+        if (student && account != demoAccount) return emptyMap()
+        return demoPlans[account]?.widgetDays(wide).orEmpty()
+    }
+
+    internal fun switchDemoAccount(account: DemoAccount) {
+        if (busy || student || !sample || account == demoAccount) return
+        val start = week?.start ?: return
+        showDemo(demoPlans.getValue(account), LocalDate.parse(start))
+    }
+
+    // Only called from the PIN-protected demo sheet while device student mode is off.
+    internal fun switchDemoAccountUnlocked(account: DemoAccount) {
+        if (busy || deviceStudent || !sample || account == demoAccount) return
+        val start = week?.start ?: return
+        showDemo(demoPlans.getValue(account), LocalDate.parse(start))
+    }
+
+    internal fun resetDemo() {
+        if (busy || !sample || deviceStudent) return
+        accessGeneration++
+        startDemo()
+        notice = "Demo zurückgesetzt."
+    }
+
+    private fun startDemo() {
+        demoAppearance = null
+        demoStudent = DemoStudent()
+        demoPlans = DemoAccount.entries.associateWith { DemoPlan(it) }
+        val first = demoPlans.getValue(DemoAccount.MIA)
+        showDemo(first, DemoPlan.currentStart)
+    }
+
+    private fun showDemo(selected: DemoPlan, start: LocalDate) {
+        confirm = null
+        icons = null
+        notice = ""
+        demo = selected
+        week = selected.week(start)
+        revision++
+    }
+
     // A demo is temporary. Keep the saved account and its selected offline week.
     fun exitDemo() {
         if (!sample || busy) return
         val previous = beforeDemo
         beforeDemo = null
+        accessGeneration++
+        demo = null
+        demoStudent = null
+        demoAppearance = null
+        demoPlans = emptyMap()
         plan = previous?.plan
         user = previous?.user.orEmpty()
         week = previous?.week
         loginScreen = true
         refreshed = false
-        online = false
+        online = previous?.online == true
         notice = ""
         confirm = null
         icons = null
@@ -523,8 +634,8 @@ class PlanModel internal constructor(
         users.firstOrNull()?.let { activate(it) }
     }
     private suspend fun fetch(start: LocalDate) {
-        if (sample) {
-            week = demoWeek(start) ?: return
+        demo?.let {
+            week = it.week(start) ?: return
             return
         }
         refreshed = false
@@ -540,10 +651,31 @@ class PlanModel internal constructor(
         if (merged !== local) save(merged)
         refreshed = value.meals.isNotEmpty()
     }
-    fun load(start: LocalDate) = runTask { fetch(start) }
-    fun openArchive(start: LocalDate) = runTask {
-        refreshed = false
-        week = cached(start)
+    fun load(start: LocalDate) {
+        demo?.let {
+            if (busy) return
+            confirm = null
+            icons = null
+            notice = ""
+            week = it.week(start) ?: return
+            return
+        }
+        runTask { fetch(start) }
+    }
+    fun openArchive(start: LocalDate) {
+        demo?.let {
+            if (busy) return
+            confirm = null
+            icons = null
+            notice = ""
+            refreshed = false
+            week = it.week(start) ?: return
+            return
+        }
+        runTask {
+            refreshed = false
+            week = cached(start)
+        }
     }
     fun skip() {
         setup = false
@@ -551,7 +683,7 @@ class PlanModel internal constructor(
     }
     fun importFrom(date: LocalDate) = runTask {
         val selected = plan ?: return@runTask
-        if (student || !online) return@runTask
+        if (sample || student || !online) return@runTask
         setup = false
         put("first", date.toString())
         stop = false
@@ -580,7 +712,14 @@ class PlanModel internal constructor(
         val target = confirm ?: return
         confirm = null
         val shown = week ?: return
-        if (busy || allowedAction(target) == null) return
+        if (busy) return
+        demo?.let {
+            week = it.submit(shown, target, access) ?: return
+            notice = "Demo · Buchung aktualisiert"
+            revision++
+            return
+        }
+        if (allowedAction(target) == null) return
         refreshed = false
         runTask {
             val result = withContext(Dispatchers.IO) { portal.change(shown, target) }

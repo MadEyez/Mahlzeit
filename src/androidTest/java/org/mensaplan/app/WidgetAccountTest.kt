@@ -1,11 +1,15 @@
 package org.mensaplan.app
 
 import android.app.Application
+import android.os.Build
+import android.os.Parcel
 import android.os.SystemClock
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.platform.app.InstrumentationRegistry
@@ -172,6 +176,106 @@ class WidgetAccountTest {
             widgets.edit().remove("id:101").remove("id:102").putStringSet("accounts", original).commit()
             ids.forEach { app.releaseAccent(it, false) }
             plans.forEach { it.edit().clear().commit() }
+        }
+    }
+
+    @Test fun multiSizeWidgetsDeduplicateBitmapsAndSurviveParceling() {
+        val date = today()
+        val next = date.plusDays(1)
+        val todayOnly = mapOf(date to WidgetDay("Lasagne", "✓ Gebucht", "lasagna", booked = true))
+        val twoDistinct = mapOf(
+            date to WidgetDay("Lasagne", "✓ Gebucht", "lasagna", booked = true),
+            next to WidgetDay("Schnitzel", "Nicht gebucht", "cutlet", booked = false)
+        )
+        val twoSameUnbooked = mapOf(
+            date to WidgetDay("Lasagne", "Nicht gebucht", "lasagna", booked = false),
+            next to WidgetDay("Lasagne", "Nicht gebucht", "lasagna", booked = false)
+        )
+        fun parcelRoundTrip(views: RemoteViews): Pair<RemoteViews, Int> {
+            val parcel = Parcel.obtain()
+            try {
+                views.writeToParcel(parcel, 0)
+                val size = parcel.dataSize()
+                parcel.setDataPosition(0)
+                return RemoteViews.CREATOR.createFromParcel(parcel) to size
+            } finally {
+                parcel.recycle()
+            }
+        }
+        val previous = settings.getString("appearance", null)
+        try {
+            for (dark in listOf(false, true)) {
+                settings.edit().putString("appearance", if (dark) "DARK" else "LIGHT").commit()
+                val singleCache = WidgetBitmaps()
+                val singleViews = app.buildWidgetViews(201, "Mia", todayOnly, AccountAccent.PETROL, wide = false, bitmaps = singleCache)
+                val wideCache = WidgetBitmaps()
+                val wideViews = app.buildWidgetViews(202, "Mia", twoDistinct, AccountAccent.PETROL, wide = true, bitmaps = wideCache)
+                val sameCache = WidgetBitmaps()
+                app.buildWidgetViews(203, "Mia", twoSameUnbooked, AccountAccent.PETROL, wide = true, bitmaps = sameCache)
+
+                val display = app.resources.displayMetrics
+                val maxWidgetMemory = 6L * display.widthPixels * display.heightPixels
+                assertTrue(singleCache.byteCount in 1 until maxWidgetMemory)
+                assertTrue(wideCache.byteCount in 1 until maxWidgetMemory)
+
+                if (Build.VERSION.SDK_INT >= 31) {
+                    assertEquals(7, singleCache.count)
+                    assertEquals(11, wideCache.count)
+                    assertEquals(7, sameCache.count)
+
+                    // Compare combined RemoteViews bitmap budget against uncached per-layout generation.
+                    var uncachedBytes = 0L
+                    val uncachedMap = buildMap {
+                        fun uncached(height: Int, width: Int): RemoteViews {
+                            val fresh = WidgetBitmaps()
+                            return app.widgetLayout(202, "Mia", twoDistinct, height, AccountAccent.PETROL, width, fresh)
+                                .also { uncachedBytes += fresh.byteCount }
+                        }
+                        put(SizeF(480f, 82f), uncached(82, 480))
+                        for (width in listOf(220, 288, 480)) for (height in listOf(58, 136, 194)) {
+                            put(SizeF(width.toFloat(), height.toFloat()), uncached(height, width))
+                        }
+                    }
+                    assertTrue("Expected >50% bitmap memory savings: cached=${wideCache.byteCount}, uncached=$uncachedBytes",
+                        wideCache.byteCount * 2 < uncachedBytes)
+
+                    val (restoredSingle, _) = parcelRoundTrip(singleViews)
+                    val (restoredWide, cachedParcelSize) = parcelRoundTrip(wideViews)
+                    val (_, uncachedParcelSize) = parcelRoundTrip(RemoteViews(uncachedMap))
+                    // Bitmaps serialize out-of-band (Ashmem/Blob), so deduplication trims BitmapCache headers in the Parcel.
+                    assertTrue("Expected smaller RemoteViews parcel: cached=$cachedParcelSize, uncached=$uncachedParcelSize",
+                        cachedParcelSize < uncachedParcelSize)
+
+                    // Shared tall bitmaps also survive parceling and render cleanly.
+                    val tallCache = WidgetBitmaps()
+                    val tallViews = RemoteViews(mapOf(
+                        SizeF(220f, 194f) to app.widgetLayout(204, "Mia", twoDistinct, 194, AccountAccent.PETROL, 220, tallCache),
+                        SizeF(480f, 194f) to app.widgetLayout(204, "Mia", twoDistinct, 194, AccountAccent.PETROL, 480, tallCache)
+                    ))
+                    assertEquals(3, tallCache.count)
+                    val (restoredTall, _) = parcelRoundTrip(tallViews)
+                    runBlocking(Dispatchers.Main) {
+                        assertNotNull(restoredSingle.apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_days))
+                        assertNotNull(restoredWide.apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_days))
+                        val renderedTall = restoredTall.apply(app, FrameLayout(app))
+                        assertNotNull(renderedTall.findViewById<ImageView>(R.id.widget_logo).drawable)
+                        val cells = renderedTall.findViewById<ViewGroup>(R.id.widget_days)
+                        assertNotNull(cells.getChildAt(0).findViewById<ImageView>(R.id.widget_picture).drawable)
+                        assertNotNull(cells.getChildAt(2).findViewById<ImageView>(R.id.widget_picture).drawable)
+                    }
+                } else {
+                    assertTrue(singleCache.count in 1..4)
+                    assertTrue(wideCache.count in 1..6)
+                    val (restoredSingle, _) = parcelRoundTrip(singleViews)
+                    val (restoredWide, _) = parcelRoundTrip(wideViews)
+                    runBlocking(Dispatchers.Main) {
+                        assertNotNull(restoredSingle.apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_days))
+                        assertNotNull(restoredWide.apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_days))
+                    }
+                }
+            }
+        } finally {
+            settings.edit().putString("appearance", previous).commit()
         }
     }
 }

@@ -420,6 +420,151 @@ class StabilityTest {
         }
     }
 
+    @Test fun demoSwitchSeparatesPreferencesOrdersAndPendingConfirmation() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val model = load()
+        val widgetState = widgets.all
+        instrumentation.runOnMainSync {
+            model.demoMode()
+            model.put("prices", "false")
+            model.put("rating:test", "+")
+            model.put("icon:test", "rice")
+            model.put("booked", "true")
+            model.put("weekdays", "123")
+            model.confirm = model.week!!.meals.first { model.allowedAction(it) == BookingAction.ORDER }
+            model.switchDemoAccount(DemoAccount.BEN)
+            model.submit()
+        }
+        assertNull(model.confirm)
+        assertNull(model.account)
+        assertEquals("Ben", model.headerName)
+        assertEquals("18,30 €", model.week?.balance)
+        assertTrue(model.showPrices)
+        for (key in listOf("rating:test", "icon:test", "weekdays", "booked")) {
+            assertEquals("", model.preference(key))
+        }
+        val second = model.dates().last()
+        instrumentation.runOnMainSync { model.load(second) }
+        awaitIdle(model)
+        instrumentation.runOnMainSync {
+            model.confirm = model.week!!.meals.last()
+            model.submit()
+            model.switchDemoAccount(DemoAccount.MIA)
+        }
+        assertEquals(second.toString(), model.week?.start)
+        assertEquals("24,50 €", model.week?.balance)
+        assertFalse(model.week!!.meals.last().booked)
+        assertFalse(model.showPrices)
+        assertEquals("+", model.preference("rating:test"))
+        assertEquals("rice", model.preference("icon:test"))
+        assertEquals("123", model.preference("weekdays"))
+        assertEquals("true", model.preference("booked"))
+        instrumentation.runOnMainSync { model.switchDemoAccount(DemoAccount.BEN) }
+        assertEquals("15,95 €", model.week?.balance)
+        assertTrue(model.week!!.meals.last().booked)
+        instrumentation.runOnMainSync { model.exitDemo(); model.demoMode() }
+        assertEquals("Mia", model.headerName)
+        assertEquals("", model.preference("rating:test"))
+        assertTrue(model.showPrices)
+        instrumentation.runOnMainSync { model.switchDemoAccount(DemoAccount.BEN) }
+        assertEquals("18,30 €", model.week?.balance)
+        instrumentation.runOnMainSync { model.exitDemo() }
+        assertEquals(a, model.account)
+        assertEquals(widgetState, widgets.all)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun demoThemeAndLateLoginLeaveDeviceDataUntouched() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val model = load()
+        val original = model.appearance
+        val other = if (original == Appearance.DARK) Appearance.LIGHT else Appearance.DARK
+        val stores = plans.values + listOf(settings, widgets, entries,
+            app.getSharedPreferences("student-pin-v1", 0), app.getSharedPreferences("account-accents", 0))
+        val snapshots = stores.map { it.all.toMap() }
+        val changes = ConcurrentLinkedQueue<String>()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> changes.add(key.orEmpty()) }
+        stores.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
+        try {
+            instrumentation.runOnMainSync {
+                model.demoMode()
+                model.chooseAppearance(other)
+                model.switchDemoAccount(DemoAccount.BEN)
+                model.put("prices", "false")
+                model.put("icon:suppe", "pizza")
+                model.chooseAccent(AccountAccent.PLUM)
+                model.login("synthetic-b", "test", true)
+            }
+            awaitIdle(model)
+            assertTrue(requests.isEmpty())
+            assertEquals(other, model.appearance)
+            assertNull(model.account)
+            assertTrue(model.users.isEmpty())
+            instrumentation.runOnMainSync { model.resetDemo() }
+            assertEquals(original, model.appearance)
+            instrumentation.runOnMainSync {
+                model.chooseAppearance(other)
+                model.exitDemo()
+            }
+            assertEquals(original, model.appearance)
+            assertEquals(a, model.account)
+            instrumentation.waitForIdleSync()
+            assertTrue(changes.isEmpty())
+            stores.forEachIndexed { index, store -> assertTrue(snapshots[index] == store.all) }
+        } finally {
+            stores.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+    }
+
+    @Test fun demoPreservesManualRefreshAfterKeystoreRecovery() {
+        val saved = entries.getString(a, null)
+        entries.edit().putString(a, "unreadable").commit()
+        val model = load()
+        assertTrue(model.online)
+        assertTrue(model.users.isEmpty())
+        instrumentation.runOnMainSync {
+            model.demoMode()
+            model.exitDemo()
+        }
+        assertTrue(requests.isEmpty())
+        assertTrue(model.online)
+        entries.edit().putString(a, saved).commit()
+        respond(auth)
+        respond(plan())
+        reload(model)
+        assertTrue(model.live)
+        assertEquals(listOf("/auth", "/" + weekPath(start)), requests.toList())
+    }
+
+    @Test fun demoBookingStaysOfflineAndResetsOnExit() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val model = load()
+        instrumentation.runOnMainSync { model.demoMode() }
+        awaitIdle(model)
+        val initial = requireNotNull(model.week)
+        val target = initial.meals.first { model.allowedAction(it) == BookingAction.ORDER }
+        instrumentation.runOnMainSync {
+            model.confirm = target
+            model.submit()
+        }
+        assertTrue(model.week!!.day(target.date).single { it.booked }.line == target.line)
+        assertFalse(model.online)
+        val first = DemoPlan.currentStart
+        for (date in listOf(model.dates().last(), first)) {
+            instrumentation.runOnMainSync { model.load(date) }
+            awaitIdle(model)
+        }
+        assertEquals(target.line, model.week!!.day(target.date).single { it.booked }.line)
+        instrumentation.runOnMainSync { model.exitDemo(); model.demoMode() }
+        awaitIdle(model)
+        assertEquals(initial.meals, model.week!!.meals)
+        assertEquals(a, settings.getString("last", null))
+        assertTrue(requests.isEmpty())
+    }
+
     @Test fun returningFromDemoRestoresTheOfflineAccountAndSelectedArchiveWeek() {
         vault.remove(name)
         val store = PlanStore(app, a)
@@ -436,6 +581,10 @@ class StabilityTest {
             instrumentation.runOnMainSync { model.demoMode() }
             awaitIdle(model)
             assertTrue(model.sample)
+            instrumentation.runOnMainSync { model.switchDemoAccount(DemoAccount.BEN) }
+            assertEquals(DemoAccount.MIA, model.demoAccount)
+            assertFalse(model.showPrices)
+            assertFalse(model.allows(StudentPermission.BALANCE))
             val second = model.dates().last()
             instrumentation.runOnMainSync { model.load(second) }
             awaitIdle(model)
@@ -455,5 +604,271 @@ class StabilityTest {
             assertEquals(listOf(past, start), model.dates())
         }
         assertTrue(requests.isEmpty())
+    }
+
+    @Test fun demoStudentModeAndPinStayIsolatedFromRealProtectionAndResetCleanly() {
+        vault.remove(name)
+        val pinVault = LoginVault(app, "student-pin-v1")
+        val pinKeys = listOf("pinFailures", "pinUntil", "pinBoot", "pinElapsedUntil")
+        check(!pinVault.contains("student") && pinKeys.none { settings.contains(it) })
+        pinVault.save("student", "98765")
+        settings.edit().putBoolean("student", false)
+            .putStringSet("studentPermissions", setOf(StudentPermission.ORDER.name)).commit()
+        try {
+            val model = load()
+            val widgetState = widgets.all
+            assertFalse(model.student)
+            assertTrue(model.hasPin)
+            assertEquals(setOf(StudentPermission.ORDER), model.permissions)
+
+            instrumentation.runOnMainSync { model.demoMode() }
+            assertTrue(model.sample)
+            assertFalse(model.deviceLocked)
+            assertFalse(model.student)
+            assertFalse(model.hasPin)
+            assertEquals(defaultPermissions, model.permissions)
+
+            var error: String? = "unset"
+            instrumentation.runOnMainSync {
+                model.savePermissions(setOf(StudentPermission.CHANGE))
+                model.verifyStudentPin("12345", "12345", false) { error = it }
+            }
+            assertNull(error)
+            assertTrue(model.student)
+            assertTrue(model.hasPin)
+            assertEquals(setOf(StudentPermission.CHANGE), model.permissions)
+            assertFalse(model.showPrices)
+            assertFalse(model.allows(StudentPermission.BALANCE))
+            assertFalse(model.allows(StudentPermission.THEME))
+            assertFalse(model.allows(StudentPermission.RATE))
+            assertFalse(model.allows(StudentPermission.ICON))
+
+            val first = DemoPlan.currentStart
+            val tuesday = first.plusDays(1).toString()
+            val thursday = first.plusDays(3).toString()
+            val (bookedTue, openTue) = model.week!!.day(tuesday)
+            assertNull(model.allowedAction(bookedTue))
+            assertEquals(BookingAction.CHANGE, model.allowedAction(openTue))
+            assertNull(model.allowedAction(model.week!!.day(thursday).first()))
+
+            instrumentation.runOnMainSync {
+                model.confirm = openTue
+                model.submit()
+            }
+            assertEquals(openTue.line, model.week!!.day(tuesday).single { it.booked }.line)
+            assertEquals("23,90 €", model.week?.balance)
+
+            instrumentation.runOnMainSync { model.savePermissions(setOf(StudentPermission.CHANGE, StudentPermission.PRICES)) }
+            assertTrue(model.showPrices)
+            assertFalse(model.allows(StudentPermission.BALANCE))
+            instrumentation.runOnMainSync { model.savePermissions(setOf(StudentPermission.CHANGE, StudentPermission.BALANCE)) }
+            assertFalse(model.showPrices)
+            assertTrue(model.allows(StudentPermission.BALANCE))
+
+            instrumentation.runOnMainSync { model.switchDemoAccount(DemoAccount.BEN) }
+            assertEquals(DemoAccount.MIA, model.demoAccount)
+            instrumentation.runOnMainSync { model.switchDemoAccountUnlocked(DemoAccount.BEN) }
+            assertEquals(DemoAccount.BEN, model.demoAccount)
+            assertTrue(model.student)
+            assertEquals(setOf(StudentPermission.CHANGE, StudentPermission.BALANCE), model.permissions)
+
+            val generation = model.accessGeneration
+            instrumentation.runOnMainSync { model.lockStudentAccess() }
+            assertTrue(model.accessGeneration > generation)
+
+            repeat(2) {
+                instrumentation.runOnMainSync { model.verifyStudentPin("00000", "", true) { error = it } }
+                assertNotNull(error)
+            }
+            assertEquals(2, model.attempts.failures)
+            assertEquals(0, settings.getInt("pinFailures", 0))
+
+            instrumentation.runOnMainSync { model.changeStudentPin("12345", "54321", "54321") { error = it } }
+            assertNull(error)
+            assertTrue(model.student)
+            assertEquals(setOf(StudentPermission.CHANGE, StudentPermission.BALANCE), model.permissions)
+            assertEquals(0, model.attempts.failures)
+
+            var closed = false
+            instrumentation.runOnMainSync { model.disableStudentMode { closed = true } }
+            assertTrue(closed)
+            assertFalse(model.student)
+            assertTrue(model.hasPin)
+            instrumentation.runOnMainSync { model.changeStudentPin("54321", "11223", "11223") { error = it } }
+            assertNull(error)
+            assertFalse(model.student)
+            instrumentation.runOnMainSync { model.verifyStudentPin("11223", "", false) { error = it } }
+            assertNull(error)
+            assertTrue(model.student)
+
+            instrumentation.runOnMainSync { model.resetDemo() }
+            assertTrue(model.sample)
+            assertFalse(model.student)
+            assertFalse(model.hasPin)
+            assertEquals(defaultPermissions, model.permissions)
+            assertEquals(DemoAccount.MIA, model.demoAccount)
+            assertEquals("24,50 €", model.week?.balance)
+            assertEquals(0, model.attempts.failures)
+
+            instrumentation.runOnMainSync {
+                model.savePermissions(setOf(StudentPermission.BALANCE))
+                model.verifyStudentPin("22334", "22334", false) { error = it }
+            }
+            assertNull(error)
+            assertTrue(model.student)
+            instrumentation.runOnMainSync { model.exitDemo() }
+            assertFalse(model.sample)
+            assertFalse(model.student)
+            assertTrue(model.hasPin)
+            assertEquals(setOf(StudentPermission.ORDER), model.permissions)
+            assertEquals("98765", pinVault.password("student"))
+            assertFalse(settings.getBoolean("student", true))
+            assertEquals(setOf(StudentPermission.ORDER.name), settings.getStringSet("studentPermissions", null))
+            assertEquals(0, settings.getInt("pinFailures", 0))
+            assertEquals(widgetState, widgets.all)
+            assertTrue(requests.isEmpty())
+        } finally {
+            pinVault.remove("student")
+            val edit = settings.edit()
+            pinKeys.forEach { edit.remove(it) }
+            edit.commit()
+        }
+    }
+
+    @Test fun realDeviceStudentModeCapsDemoAndBlocksDemoOverrides() {
+        vault.remove(name)
+        val pinVault = LoginVault(app, "student-pin-v1")
+        val pinKeys = listOf("pinFailures", "pinUntil", "pinBoot", "pinElapsedUntil")
+        check(!pinVault.contains("student") && pinKeys.none { settings.contains(it) })
+        pinVault.save("student", "98765")
+        settings.edit().putBoolean("student", true)
+            .putStringSet("studentPermissions", setOf(StudentPermission.RATE.name)).commit()
+        try {
+            val model = load()
+            instrumentation.runOnMainSync { model.demoMode() }
+            assertTrue(model.sample)
+            assertTrue(model.deviceLocked)
+            val appearance = model.appearance
+            instrumentation.runOnMainSync {
+                model.chooseAppearance(if (appearance == Appearance.DARK) Appearance.LIGHT else Appearance.DARK)
+            }
+            assertEquals(appearance, model.appearance)
+            assertTrue(model.student)
+            assertEquals(setOf(StudentPermission.RATE), model.permissions)
+            assertFalse(model.showPrices)
+            assertFalse(model.allows(StudentPermission.BALANCE))
+            assertFalse(model.allows(StudentPermission.THEME))
+
+            var pinError: String? = null
+            var closed = false
+            instrumentation.runOnMainSync {
+                model.savePermissions(StudentPermission.entries.toSet())
+                model.disableStudentMode { closed = true }
+                model.verifyStudentPin("98765", "", true) { pinError = it }
+                model.switchDemoAccount(DemoAccount.BEN)
+                model.switchDemoAccountUnlocked(DemoAccount.BEN)
+                model.resetDemo()
+            }
+            assertNotNull(pinError)
+            assertFalse(closed)
+            assertTrue(model.student)
+            assertEquals(setOf(StudentPermission.RATE), model.permissions)
+            assertEquals(DemoAccount.MIA, model.demoAccount)
+
+            var changeError: String? = null
+            instrumentation.runOnMainSync {
+                model.changeStudentPin("98765", "11111", "11111") { changeError = it }
+            }
+            assertNotNull(changeError)
+
+            instrumentation.runOnMainSync { model.exitDemo() }
+            assertTrue(model.student)
+            assertEquals(setOf(StudentPermission.RATE), model.permissions)
+            assertEquals("98765", pinVault.password("student"))
+            assertTrue(settings.getBoolean("student", false))
+            assertEquals(setOf(StudentPermission.RATE.name), settings.getStringSet("studentPermissions", null))
+            assertEquals(0, settings.getInt("pinFailures", 0))
+            assertTrue(requests.isEmpty())
+        } finally {
+            pinVault.remove("student")
+            val edit = settings.edit()
+            pinKeys.forEach { edit.remove(it) }
+            edit.commit()
+        }
+    }
+
+    @Test fun demoArchiveAndWidgetPreviewNeverRegisterOrAlterRealWidgets() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val accents = app.getSharedPreferences("account-accents", 0)
+        val model = load()
+        val originalWidgets = widgets.all.toMap()
+        val originalAccents = accents.all.toMap()
+        try {
+            instrumentation.runOnMainSync { model.demoMode() }
+            assertTrue(model.sample)
+            assertEquals(4, model.dates().size)
+            assertEquals(DemoPlan.currentStart.toString(), model.week?.start)
+            assertEquals(listOf(DemoAccount.MIA, DemoAccount.BEN), model.demoWidgetAccounts())
+
+            val archiveWeeks = model.dates().filter(DemoPlan::isArchive)
+            assertEquals(2, archiveWeeks.size)
+            val older = archiveWeeks.first()
+            instrumentation.runOnMainSync { model.openArchive(older) }
+            assertEquals(older.toString(), model.week?.start)
+            assertNull(model.week?.balance)
+            assertTrue(model.week!!.meals.any { it.delivered })
+            assertTrue(model.week!!.meals.all { model.allowedAction(it) == null })
+            val miaArchiveOrders = model.week!!.meals.filter { it.booked }.map { it.date to it.line }
+
+            instrumentation.runOnMainSync { model.switchDemoAccount(DemoAccount.BEN) }
+            assertEquals(older.toString(), model.week?.start)
+            assertNull(model.week?.balance)
+            assertNotEquals(miaArchiveOrders, model.week!!.meals.filter { it.booked }.map { it.date to it.line })
+
+            instrumentation.runOnMainSync {
+                model.switchDemoAccount(DemoAccount.MIA)
+                model.load(DemoPlan.currentStart)
+            }
+            val wedMeal = model.week!!.day(DemoPlan.widgetDate.toString()).single { it.booked }
+            val thuMeal = model.week!!.day(DemoPlan.widgetDate.plusDays(1).toString()).first()
+            instrumentation.runOnMainSync {
+                model.put("icon:${wedMeal.key}", "pizza")
+                model.confirm = thuMeal
+                model.submit()
+            }
+            val miaWidgets = model.demoWidgetDays(DemoAccount.MIA, wide = true)
+            assertEquals("pizza", miaWidgets.getValue(DemoPlan.widgetDate).icon)
+            assertTrue(miaWidgets.getValue(DemoPlan.widgetDate.plusDays(1)).booked)
+            assertTrue(miaWidgets.values.none { it.toString().contains("€") })
+            assertNotEquals("pizza", model.demoWidgetDays(DemoAccount.BEN, wide = false).getValue(DemoPlan.widgetDate).icon)
+
+            var pinError: String? = "unset"
+            instrumentation.runOnMainSync {
+                model.savePermissions(setOf(StudentPermission.PRICES, StudentPermission.BALANCE))
+                model.verifyStudentPin("12345", "12345", false) { pinError = it }
+            }
+            assertNull(pinError)
+            assertEquals(listOf(DemoAccount.MIA), model.demoWidgetAccounts())
+            assertTrue(model.demoWidgetDays(DemoAccount.BEN, wide = true).isEmpty())
+            assertTrue(model.demoWidgetDays(DemoAccount.MIA, wide = true).values.none { it.toString().contains("€") })
+
+            instrumentation.runOnMainSync { model.importFrom(older.minusWeeks(4)) }
+            awaitIdle(model)
+            assertEquals(4, model.dates().size)
+
+            instrumentation.runOnMainSync { model.exitDemo() }
+            assertFalse(model.sample)
+            assertTrue(model.demoWidgetAccounts().isEmpty())
+            assertTrue(model.demoWidgetDays(DemoAccount.MIA, wide = true).isEmpty())
+            assertEquals(originalWidgets, widgets.all)
+            assertEquals(originalAccents, accents.all)
+            assertEquals(a, app.widgetAccount(201))
+            assertEquals(b, app.widgetAccount(202))
+            assertTrue(requests.isEmpty())
+        } finally {
+            app.releaseAccent(a, false)
+            app.releaseAccent(b, false)
+        }
     }
 }

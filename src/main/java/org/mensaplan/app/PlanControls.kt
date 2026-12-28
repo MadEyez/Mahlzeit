@@ -83,6 +83,162 @@ internal fun PlanFilter(label: String, selected: Boolean, layout: PlanLayout, to
     })
 }
 
+@Composable
+internal fun DemoStudentButton(
+    active: Boolean, lockedByDevice: Boolean, enabled: Boolean,
+    layout: PlanLayout, modifier: Modifier = Modifier, onClick: () -> Unit
+) {
+    val description = when {
+        lockedByDevice -> "Geräte-Schülermodus aktiv"
+        active -> "Demo-Schülermodus aktiv, mit Demo-PIN öffnen"
+        else -> "Demo-Schülermodus öffnen"
+    }
+    FilterChip(
+        selected = active,
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.minimumInteractiveComponentSize().semantics { contentDescription = description },
+        border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+            disabledSelectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        shape = if (active) RoundedCornerShape(14.dp) else CircleShape,
+        leadingIcon = if (active) {
+            { Icon(painterResource(R.drawable.student_lock), null, Modifier.size(18.dp)) }
+        } else null,
+        label = {
+            Text(if (lockedByDevice) "Schülermodus aktiv" else "Schülermodus",
+                style = layout.label, modifier = Modifier.padding(vertical = layout.pillVertical))
+        }
+    )
+}
+
+@Composable
+internal fun DemoActionChip(
+    label: String, description: String, enabled: Boolean,
+    layout: PlanLayout, modifier: Modifier = Modifier, onClick: () -> Unit
+) {
+    FilterChip(
+        selected = false,
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.minimumInteractiveComponentSize().semantics { contentDescription = description },
+        border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurface
+        ),
+        shape = CircleShape,
+        label = { Text(label, style = layout.label, modifier = Modifier.padding(vertical = layout.pillVertical)) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DemoStudentSheet(
+    vm: PlanModel, openArchive: () -> Unit, openWidgets: () -> Unit, close: () -> Unit
+) {
+    var editRights by remember { mutableStateOf(false) }
+    var changePin by remember { mutableStateOf(false) }
+    var changeMode by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Schülermodus (Demo)", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Simulierte PIN und Rechte nur für Mia und Ben. Echter Geräteschutz und Konten bleiben unverändert.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            DemoAccount.entries.forEach { entry ->
+                val selected = vm.demoAccount == entry
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+                ) {
+                    Row(Modifier.fillMaxWidth()
+                        .clickable(enabled = !selected && !vm.busy, onClickLabel = "Demokonto wechseln") {
+                            close()
+                            vm.switchDemoAccountUnlocked(entry)
+                        }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Initial(entry.label, entry.accent)
+                        Column(Modifier.weight(1f)) {
+                            Text(if (selected) "Aktives Demokonto" else "Demokonto", style = MaterialTheme.typography.labelMedium)
+                            Text("${entry.label} · Offline-Demo", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(if (selected) "✓" else "›", fontSize = if (selected) 20.sp else 24.sp)
+                    }
+                }
+            }
+            HorizontalDivider()
+            TextButton({ close(); openArchive() }, enabled = !vm.busy) { Text("Archiv") }
+            TextButton({ close(); openWidgets() }, enabled = !vm.busy) { Text("Widget-Vorschau") }
+            HorizontalDivider()
+            Text("Zugriff in der Demo", style = MaterialTheme.typography.titleMedium)
+            TextButton({
+                if (vm.student) vm.disableStudentMode(close) else changeMode = true
+            }, enabled = !vm.busy) {
+                Text(when {
+                    vm.student -> "Schülermodus deaktivieren"
+                    vm.hasPin -> "Schülermodus aktivieren"
+                    else -> "PIN festlegen und Schülermodus aktivieren"
+                })
+            }
+            if (vm.hasPin) TextButton({ changePin = true }, enabled = !vm.busy) { Text("PIN ändern") }
+            TextButton({ editRights = true }, enabled = !vm.busy) { Text("Rechte im Schülermodus") }
+            HorizontalDivider()
+            TextButton({ close(); vm.resetDemo() }, enabled = !vm.busy) {
+                Text("Demo zurücksetzen", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    if (editRights) StudentRightsDialog(vm) { editRights = false }
+    if (changePin) ChangePinDialog(vm) { changePin = false }
+    if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)
+}
+
+@Composable
+private fun StudentRightsDialog(vm: PlanModel, dismiss: () -> Unit) {
+    var selected by remember { mutableStateOf(vm.permissions) }
+    var attempted by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = { if (!vm.busy) dismiss() },
+        title = { Text("Rechte im Schülermodus") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(if (vm.sample) "Gilt nur für Mia und Ben in der Offline-Demo. Buchungen bleiben kostenlos und unverbindlich."
+                    else "Gilt für alle Konten. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
+                StudentPermission.entries.forEach { right ->
+                    val checked = right in selected
+                    Row(Modifier.fillMaxWidth().toggleable(checked, enabled = !vm.busy, role = Role.Checkbox) {
+                        selected = if (it) selected + right else selected - right
+                    }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked, null, Modifier.padding(end = 12.dp))
+                        Text(right.label)
+                    }
+                }
+                Text(if (vm.sample) "Der Demo-Schülermodus bleibt durch die Demo-PIN geschützt."
+                    else "Das Kontomenü bleibt PIN-geschützt.")
+                if (attempted && vm.notice.isNotEmpty()) Text(vm.notice, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton({
+                attempted = true
+                vm.savePermissions(selected) { dismiss() }
+            }, enabled = !vm.busy) {
+                Text("Speichern")
+            }
+        },
+        dismissButton = { TextButton(dismiss, enabled = !vm.busy) { Text("Abbrechen") } })
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Accounts(
@@ -194,37 +350,7 @@ internal fun Accounts(
             if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden", color = MaterialTheme.colorScheme.error) }
         }
     }
-    if (editRights) {
-        var selected by remember { mutableStateOf(vm.permissions) }
-        var attempted by remember { mutableStateOf(false) }
-        AlertDialog(onDismissRequest = { if (!vm.busy) editRights = false },
-            title = { Text("Rechte im Schülermodus") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Gilt für alle Konten. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
-                    StudentPermission.entries.forEach { right ->
-                        val checked = right in selected
-                        Row(Modifier.fillMaxWidth().toggleable(checked, enabled = !vm.busy, role = Role.Checkbox) {
-                            selected = if (it) selected + right else selected - right
-                        }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked, null, Modifier.padding(end = 12.dp))
-                            Text(right.label)
-                        }
-                    }
-                    Text("Das Kontomenü bleibt PIN-geschützt.")
-                    if (attempted && vm.notice.isNotEmpty()) Text(vm.notice, color = MaterialTheme.colorScheme.error)
-                }
-            },
-            confirmButton = {
-                TextButton({
-                    attempted = true
-                    vm.savePermissions(selected) { editRights = false }
-                }, enabled = !vm.busy) {
-                    Text("Speichern")
-                }
-            },
-            dismissButton = { TextButton({ editRights = false }, enabled = !vm.busy) { Text("Abbrechen") } })
-    }
+    if (editRights) StudentRightsDialog(vm) { editRights = false }
     if (changePin) ChangePinDialog(vm) { changePin = false }
     if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)
     logoutAll?.let { all ->
@@ -274,7 +400,8 @@ internal fun AppearanceButton(vm: PlanModel) {
         title = { Text("Erscheinungsbild") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                Text("Gilt für alle Konten auf diesem Gerät. Systemstandard folgt dem Design von Android.")
+                Text(if (vm.sample) "Gilt für beide Demokonten bis zum Zurücksetzen oder Beenden der Demo."
+                    else "Gilt für alle Konten auf diesem Gerät. Systemstandard folgt dem Design von Android.")
                 Spacer(Modifier.height(12.dp))
                 Appearance.entries.forEach { option ->
                     val selected = vm.appearance == option

@@ -21,7 +21,7 @@ android {
         includeInApk = false
         includeInBundle = false
     }
-    compileSdk = 35
+    compileSdk = 36
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,10 +29,10 @@ android {
     defaultConfig {
         applicationId = "org.mensaplan.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 33
+        targetSdk = 36
+        versionCode = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionName = "1.2.7"
+        versionName = "1.3.0"
     }
     buildFeatures {
         compose = true

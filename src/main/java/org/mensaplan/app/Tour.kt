@@ -21,7 +21,11 @@ import java.time.LocalDate
 internal enum class Tip(val title: String, val body: String) {
     Login("Dein Zugang", "Gib hier deinen meinIBS-Benutzernamen und darunter dein Passwort ein."),
     Keep("Angemeldet bleiben", "Auf deinem eigenen Gerät kannst du die Zugangsdaten verschlüsselt speichern."),
-    Demo("Erst ausprobieren", "In der Offline-Demo kannst du ohne Anmeldung durch zwei Wochen blättern und Gerichte bewerten."),
+    Demo("Erst ausprobieren", "Teste Mahlzeit offline und kostenlos. Beim Beenden werden die Beispieldaten, die Demo-PIN und das Demo-Design zurückgesetzt."),
+    DemoAccounts("Mia und Ben", "Tippe auf einen Namen, um das Demokonto zu wechseln. Jedes Konto hat eigene Preise, Buchungen, Favoriten und Filter. Das Beispielguthaben ändert sich erst beim Bestätigen. Beim Beenden werden beide Demokonten zurückgesetzt."),
+    DemoStudent("Schülermodus ausprobieren", "Tippe auf „Schülermodus“, um eine temporäre Demo-PIN festzulegen und Rechte wie „Nur Umbuchen“, Preise oder Guthaben zu testen. Echte Konten und Geräte-PIN bleiben unverändert."),
+    DemoArchive("Demo-Archiv", "Tippe auf „Archiv“ oder blättere über die Pfeile zurück, um zwei vergangene Beispielwochen anzusehen. Vergangene Wochen sind schreibgeschützt und enthalten keinen Online-Import."),
+    DemoWidgets("Widget-Vorschau", "Tippe auf „Widgets“, um beide Startbildschirm-Größen („Heute“ und „Heute und morgen“) mit Beispieldaten zu prüfen. Änderungen im Plan erscheinen dort sofort, echte Widgets bleiben unverändert."),
     Account("Dein Konto", "Tippe auf den Anfangsbuchstaben, um das Kontomenü zu öffnen. Farbe und Form helfen dir, das Konto auch im Widget zu erkennen. Unter „Einstellungen“ kannst du die Kontofarbe wählen und die Essenspreise einblenden. Über den halb gefüllten Kreis oben rechts wechselst du zwischen Hell, Dunkel und Systemstandard."),
     Balance("Dein Guthaben", "Dein Guthaben steht oben beim Kontonamen. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
     Student("Schülermodus", "Unter „Zugriff und Anmeldung“ legst du die PIN fest oder änderst sie. Mit „Rechte im Schülermodus“ gibst du Buchungen, Essenspreise und Guthaben einzeln frei. Das Schloss zeigt den aktiven Modus an. Nach einem App-Wechsel ist das Kontomenü wieder gesperrt."),
@@ -29,7 +33,7 @@ internal enum class Tip(val title: String, val body: String) {
     Refresh("Plan aktualisieren", "Datum und Uhrzeit zeigen, wann der Plan geladen wurde. Tippe auf den Kreispfeil, um die Woche neu zu laden. In der Demo bleiben die Beispieldaten auf deinem Gerät."),
     Widget("Widgets", "Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets → Mahlzeit“ die Ansicht „Heute“ oder „Heute und morgen“ und ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen."),
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
-    Icon("Gerichtssymbol", "Tippe auf das Bild, um ein anderes Motiv zu suchen oder aus den Vorschlägen zu wählen. Die Tierköpfe und der Keimling unten links zeigen Angaben deiner Mensa. Tippe darauf, um alle Kennzeichen zu lesen. Sie bleiben beim Bildwechsel gleich."),
+    Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern, oder auf die kleinen Symbole für die Menükennzeichen. Mahlzeit entstand anhand einer Mensa. Bilder und die Zuordnung von Fisch, Fleisch oder vegetarischen Gerichten können regional abweichen. Prüfe Zutaten und Allergene im Original bei meinIBS."),
     Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
     Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus und tippe beim gewünschten Gericht auf „Umbuchen“. Bei eingeblendeten Preisen steht der Betrag direkt auf „Bestellen“ oder „Umbuchen“. Prüfe Konto, Datum und Gericht vor dem Bestätigen. Bei „Status unklar“ die Änderung nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
 }
@@ -45,15 +49,23 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
     val order = meals.firstOrNull { vm.allowedAction(it) != null }
     val tips = buildList {
         if (vm.loginScreen) {
+            if (vm.users.isEmpty()) add(Tip.Demo)
             add(Tip.Login)
             add(Tip.Keep)
-            if (vm.users.isEmpty()) add(Tip.Demo)
         } else {
             if (!vm.sample) {
                 add(Tip.Account)
                 if (!vm.student) {
                     add(Tip.Balance)
                     add(Tip.Student)
+                }
+            }
+            if (vm.sample) {
+                add(Tip.DemoAccounts)
+                if (!vm.student) {
+                    add(Tip.DemoStudent)
+                    add(Tip.DemoArchive)
+                    add(Tip.DemoWidgets)
                 }
             }
             add(Tip.Week)
@@ -113,15 +125,20 @@ internal fun TourOverlay(tour: Tour) {
             }, color)
         }
         val gap = (edge + 15.dp).coerceAtLeast(0.dp)
+        // The highlight is in root coordinates. Inset the card only on the
+        // outer edges so its pointer stays aligned with the highlighted view.
+        val outer = if (below) WindowInsetsSides.Bottom else WindowInsetsSides.Top
         Surface(Modifier.align(if (below) Alignment.TopCenter else Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + outer))
             .padding(start = 16.dp, end = 16.dp, top = if (below) gap else 12.dp, bottom = if (below) 12.dp else gap)
             .fillMaxWidth().semantics { paneTitle = tip.title },
             color = color, shape = RoundedCornerShape(18.dp), shadowElevation = 5.dp) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            val scroll = key(tip) { rememberScrollState() }
+            Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("${tour.step + 1} / ${tour.tips.size}    ${tip.title}", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(tip.body, style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton({ tour.move(-1) }) { Text("Schließen") }
                     if (tour.step > 0) TextButton({ tour.move(tour.step - 1) }) { Text("Zurück") }
                     val last = tour.step == tour.tips.lastIndex

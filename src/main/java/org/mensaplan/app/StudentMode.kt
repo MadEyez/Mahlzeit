@@ -42,6 +42,7 @@ internal fun StudentPinDialog(
     var repeatPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val action = when {
+        accountAccess && vm.sample -> "Öffnen"
         accountAccess -> "Konto öffnen"
         create -> "PIN speichern und aktivieren"
         else -> "Aktivieren"
@@ -49,14 +50,18 @@ internal fun StudentPinDialog(
     val wait = remainingSeconds(vm.attempts)
     val cancel = { if (!vm.busy) dismiss() }
     AlertDialog(onDismissRequest = cancel,
-        title = { Text("Schülermodus") },
+        title = { Text(if (vm.sample) "Schülermodus (Demo)" else "Schülermodus") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(when {
+                    accountAccess && vm.sample -> "Gib die Demo-PIN ein, um den Demo-Schülermodus zu öffnen."
                     accountAccess -> "Gib die PIN ein, um das Kontomenü zu öffnen."
+                    vm.sample -> "Gilt nur in der Offline-Demo (Mia und Ben). Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
                     else -> "Gilt für alle Konten. Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
                 })
-                if (create) Text("Lege eine fünfstellige PIN fest. Du brauchst sie bei jedem Wechsel.")
+                if (create) Text(if (vm.sample)
+                    "Lege eine temporäre fünfstellige Demo-PIN fest. Sie wird beim Beenden der Demo gelöscht."
+                else "Lege eine fünfstellige PIN fest. Du brauchst sie bei jedem Wechsel.")
                 PinField(if (create) "Neue PIN" else "PIN", pin) { pin = it; error = null }
                 if (create) PinField("PIN wiederholen", repeatPin) { repeatPin = it; error = null }
                 if (wait > 0) Text("Zu viele Fehlversuche. Noch $wait Sekunden warten.",
@@ -90,10 +95,11 @@ internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
     val wait = remainingSeconds(vm.attempts)
     val cancel = { if (!vm.busy) dismiss() }
     AlertDialog(onDismissRequest = cancel,
-        title = { Text("PIN ändern") },
+        title = { Text(if (vm.sample) "Demo-PIN ändern" else "PIN ändern") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Die neue fünfstellige PIN gilt für alle Konten auf diesem Gerät.")
+                Text(if (vm.sample) "Die neue fünfstellige Demo-PIN gilt nur in der Offline-Demo und verändert keine Geräte-PIN."
+                    else "Die neue fünfstellige PIN gilt für alle Konten auf diesem Gerät.")
                 PinField("Bisherige PIN", current) { current = it; error = null }
                 PinField("Neue PIN", replacement) { replacement = it; error = null }
                 PinField("Neue PIN wiederholen", confirmation) { confirmation = it; error = null }

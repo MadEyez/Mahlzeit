@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                                 color = MaterialTheme.colorScheme.primary)
-                            if (model.loginScreen) Login(model, guide) else key(model.account) { Plan(model, guide, layout) }
+                            if (model.loginScreen) Login(model, guide) else key(model.account, model.demoAccount) { Plan(model, guide, layout) }
                         }
                     }
                     if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
@@ -134,9 +134,8 @@ private fun Login(vm: PlanModel, guide: Tour) {
     var pass by remember { mutableStateOf("") }
     val scroll = rememberScrollState()
     LaunchedEffect(guide.step) { if (guide.step >= 0) scroll.scrollTo(0) }
-    Column(Modifier.verticalScroll(scroll).padding(vertical = 28.dp),
+    Column(Modifier.verticalScroll(scroll).padding(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             // The adaptive foreground includes transparent space for launcher masks.
             Box(Modifier.size(76.dp).scale(1.45f)) {
@@ -144,13 +143,17 @@ private fun Login(vm: PlanModel, guide: Tour) {
             }
             Column {
                 Text("Mahlzeit!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-                Text("Inoffizieller meinIBS-Zugang", style = MaterialTheme.typography.bodyMedium,
+                Text("Inoffizielle App für meinIBS", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text("Wochenpläne und Bewertungen bleiben auf diesem Gerät.",
+        Text("Mahlzeit ist ein unabhängiges Open-Source-Projekt ohne Verbindung zum Betreiber. Du meldest dich direkt bei meinIBS an.",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (vm.users.isEmpty()) FilledTonalButton(
+            { vm.demoMode() }, Modifier.tip(guide, Tip.Demo).fillMaxWidth().heightIn(min = 48.dp),
+            enabled = !vm.busy
+        ) { Text("Offline-Demo ansehen", textAlign = TextAlign.Center) }
         val fieldShape = RoundedCornerShape(14.dp)
         OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth().tip(guide, Tip.Login), label = { Text("Benutzername") },
             singleLine = true, shape = fieldShape)
@@ -169,18 +172,19 @@ private fun Login(vm: PlanModel, guide: Tour) {
         if (vm.active) OutlinedButton({ vm.loginScreen = false; vm.notice = "" }, enabled = !vm.busy) {
             Text("Zurück zum Plan")
         }
-        if (vm.users.isEmpty()) OutlinedButton({ vm.demoMode() }, Modifier.tip(guide, Tip.Demo).fillMaxWidth().heightIn(min = 48.dp),
-            enabled = !vm.busy) { Text("Offline-Demo ansehen") }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (!vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
             TextButton({ privacy = true }) { Text("Datenschutz") }
-            Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall,
+            Text(BuildConfig.VERSION_NAME, Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (privacy) AlertDialog(onDismissRequest = { privacy = false },
             title = { Text("Datenschutz") },
-            text = { Text("Die App sendet Anmeldedaten und bestätigte Änderungen direkt über HTTPS an meinIBS. Es gibt keine Analyse- oder Werbedienste. Die Offline-Demo sendet keine Daten.\n\nMit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore und meldet dich beim Laden des Plans automatisch an. Abmelden entfernt die gespeicherten Zugangsdaten. Die verschlüsselte PIN und die Freigaben für den Schülermodus bleiben auf dem Gerät. Sie gelten für alle Konten und werden nicht an meinIBS gesendet. Wer Zugriff auf das entsperrte Gerät hat, kann zwischen angemeldeten Konten wechseln und den zuletzt gespeicherten Plan offline lesen.\n\nPläne mit Preisen, Guthaben und Einstellungen liegen im privaten App-Speicher. Zum Löschen unter Konto die Löschoption wählen und das aktive Konto abmelden. Die Daten bei meinIBS bleiben erhalten.",
+            text = { Text(
+                "In der Offline-Demo wird nichts an meinIBS gesendet. Die Beispieldaten, die Demo-PIN, die Rechte und das Demo-Design bleiben bis zum Zurücksetzen oder Beenden im Arbeitsspeicher. Echte Konten, Schülermodus und Widgets bleiben unverändert. Die App merkt sich, welche Anleitungen du geschlossen hast.\n\n" +
+                "Bei der Anmeldung gehen Benutzername und Passwort direkt über HTTPS an meinIBS. Für Abrufe und bestätigte Buchungen verwendet die App eine Sitzungskennung. Es gibt keine Werbe- oder Analysedienste.\n\n" +
+                "Mit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore. Abmelden entfernt diese Zugangsdaten. Die verschlüsselte PIN und die Freigaben für den Schülermodus bleiben auf dem Gerät und gelten für alle Konten.\n\n" +
+                "Pläne mit Preisen, Guthaben und Einstellungen liegen im privaten App-Speicher. Der letzte Plan kann offline sichtbar bleiben. Widgets zeigen Namen, Gerichte und Buchungsstatus auf dem Startbildschirm. Zum Löschen lokaler Pläne beim Abmelden des Kontos die Löschoption wählen. Die Daten bei meinIBS bleiben erhalten.",
                 Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton({ privacy = false }) { Text("Schließen") } })
 
@@ -196,9 +200,11 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
     // A completed PIN check may only open the menu in the same foreground session.
     val access = vm.accessGeneration
     var archive by remember(access) { mutableStateOf(false) }
+    var widgetPreview by remember(access) { mutableStateOf(false) }
     var accounts by remember(vm.student, access) { mutableStateOf(false) }
     var askPin by remember(access) { mutableStateOf(false) }
     fun openAccounts() {
+        if (vm.sample && vm.deviceLocked) return
         if (vm.student) askPin = true else accounts = true
     }
     val week = vm.week
@@ -213,14 +219,14 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
     val free = !vm.busy
     val shortName = vm.headerName
     val showPrices = vm.showPrices
-    val showBalance = !vm.sample && vm.allows(StudentPermission.BALANCE)
+    val showBalance = vm.allows(StudentPermission.BALANCE)
     val accountLabel = vm.accountLabel
     val accountInfo: @Composable (Modifier) -> Unit = { modifier ->
         val balance = if (showBalance) {
             val amount = week?.balance?.replace(" €", "\u00a0€") ?: "unbekannt"
             (if (layout.stackMeal) "\n" else " · ") + "Guthaben $amount"
         } else ""
-        Text(shortName + balance, modifier.tip(guide, Tip.Balance).semantics {
+        Text((if (vm.sample) "Demo · " else "") + shortName + balance, modifier.tip(guide, Tip.Balance).semantics {
             contentDescription = accountLabel + balance
         }, style = layout.label)
     }
@@ -303,7 +309,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
             val hidden = remember(page, weekdays) { page?.hiddenOrderDates(weekdays).orEmpty() }
             LaunchedEffect(tour) {
                 val tip = tour?.current ?: return@LaunchedEffect
-                if (layout.scrollHeader && tip in listOf(Tip.Account, Tip.Balance, Tip.Student)) {
+                if (layout.scrollHeader && tip in listOf(Tip.Account, Tip.Balance, Tip.Student, Tip.DemoAccounts, Tip.DemoStudent, Tip.DemoArchive, Tip.DemoWidgets)) {
                     list.scrollToItem(0)
                     return@LaunchedEffect
                 }
@@ -324,11 +330,55 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         Spacer(Modifier.height(layout.cardGap))
                     }
                     if (vm.sample) {
-                        Text(start.range(), Modifier.tip(tour, Tip.Week), style = MaterialTheme.typography.titleMedium)
-                    } else {
-                        val weekTip = if (tour?.current == Tip.Widget) Tip.Widget else Tip.Week
-                        WeekBar(start, links, enabled, Modifier.tip(tour, weekTip), layout, { vm.load(monday(today())) }) { target ->
-                            scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
+                        val student = vm.student
+                        val deviceLocked = vm.deviceLocked
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (!student) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.tip(tour, Tip.DemoAccounts)) {
+                                    DemoAccount.entries.forEach { account ->
+                                        PlanFilter(account.label, vm.demoAccount == account, layout) {
+                                            if (enabled) vm.switchDemoAccount(account)
+                                        }
+                                    }
+                                }
+                                PlanFilter("Preise", showPrices, layout) {
+                                    if (enabled) vm.put("prices", (!showPrices).toString())
+                                }
+                            }
+                            DemoStudentButton(
+                                active = student,
+                                lockedByDevice = deviceLocked,
+                                enabled = enabled && !deviceLocked,
+                                layout = layout,
+                                modifier = Modifier.tip(tour, Tip.DemoStudent)
+                            ) { openAccounts() }
+                            if (!student) {
+                                DemoActionChip("Archiv", "Demo-Archiv öffnen", enabled, layout,
+                                    Modifier.tip(tour, Tip.DemoArchive)) { archive = true }
+                            }
+                            DemoActionChip("Widgets", "Widget-Vorschau öffnen", enabled, layout,
+                                Modifier.tip(tour, Tip.DemoWidgets)) { widgetPreview = true }
+                        }
+                    }
+                    val weekTip = if (!vm.sample && tour?.current == Tip.Widget) Tip.Widget else Tip.Week
+                    val homeWeek = if (vm.sample) DemoPlan.currentStart else monday(today())
+                    WeekBar(start, links, enabled, Modifier.tip(tour, weekTip), layout, { vm.load(homeWeek) }) { target ->
+                        scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
+                    }
+                    if (vm.sample && DemoPlan.isArchive(start)) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            Text(
+                                "Demo-Archiv · Vergangene Woche (nur zum Ansehen)",
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
                     }
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -343,7 +393,8 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.End) {
                             page?.let {
-                                Text(planTime(it.stamp, vm.sample || (active && vm.live)), Modifier.weight(1f, fill = false),
+                                val liveStamp = (vm.sample && !DemoPlan.isArchive(start)) || (active && vm.live)
+                                Text(planTime(it.stamp, liveStamp), Modifier.weight(1f, fill = false),
                                     textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontFamily = planFont, style = MaterialTheme.typography.bodySmall)
                             }
@@ -465,25 +516,38 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
             }
         }
     }
-    if (archive) AlertDialog(onDismissRequest = { archive = false }, title = { Text("Gespeicherte Wochen") },
+    if (archive) AlertDialog(onDismissRequest = { archive = false },
+        title = { Text(if (vm.sample) "Demo-Archiv" else "Gespeicherte Wochen") },
         text = {
-            LazyColumn(Modifier.heightIn(max = 350.dp)) {
-                if (dates.isEmpty()) item { Text("Noch keine Wochen gespeichert.") }
-                items(dates.asReversed()) { date ->
-                    TextButton({ vm.openArchive(date); archive = false }) { Text(date.range()) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (vm.sample) {
+                    Text(
+                        "Synthetische Beispielwochen für ${vm.headerName}. Vergangene Wochen sind schreibgeschützt.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                LazyColumn(Modifier.heightIn(max = 350.dp)) {
+                    if (dates.isEmpty()) item { Text("Noch keine Wochen gespeichert.") }
+                    items(dates.asReversed()) { date ->
+                        val label = if (vm.sample && DemoPlan.isArchive(date)) "Archiv · ${date.range()}" else date.range()
+                        TextButton({ vm.openArchive(date); archive = false }) { Text(label) }
+                    }
                 }
             }
         }, confirmButton = {
-            if (!vm.student) TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
+            if (!vm.student && !vm.sample) TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
         }, dismissButton = { TextButton({ archive = false }) { Text("Schließen") } })
     if (!vm.student && vm.setup && free && vm.online) Import(vm)
     if (askPin) StudentPinDialog(vm, accountAccess = true, dismiss = { askPin = false }) {
         askPin = false
         accounts = true
     }
-    if (accounts) Accounts(vm, openArchive = { archive = true }, startGuide = { guide.move(0) }) {
-        accounts = false
+    if (accounts) {
+        if (vm.sample) DemoStudentSheet(vm, openArchive = { archive = true }, openWidgets = { widgetPreview = true }) { accounts = false }
+        else Accounts(vm, openArchive = { archive = true }, startGuide = { guide.move(0) }) { accounts = false }
     }
+    if (widgetPreview && vm.sample) DemoWidgetPreviewSheet(vm, layout) { widgetPreview = false }
     vm.confirm?.let { meal ->
         val action = vm.allowedAction(meal) ?: return@let
         val old = week?.day(meal.date)?.firstOrNull { it.booked && it != meal }
@@ -509,9 +573,14 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                 if (showPrices) MealPrice(meal)
                 MealBadges(meal)
                 Spacer(Modifier.height(14.dp))
-                Text("Die Änderung wird verbindlich an meinIBS gesendet.")
+                Text(if (vm.sample) "Nur zum Ausprobieren. Es wird nichts an meinIBS gesendet und es entstehen keine Kosten."
+                    else "Die Änderung wird verbindlich an meinIBS gesendet.")
             } },
-            confirmButton = { Button(vm::submit, enabled = free) { Text("Verbindlich bestätigen") } },
+            confirmButton = {
+                Button(vm::submit, enabled = free) {
+                    Text(if (vm.sample) "In der Demo bestätigen" else "Verbindlich bestätigen")
+                }
+            },
             dismissButton = { TextButton({ vm.confirm = null }) { Text("Abbrechen") } })
     }
     vm.icons?.let { meal ->
@@ -961,9 +1030,12 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 shadowElevation = 4.dp
             ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                Column(Modifier.widthIn(max = 260.dp).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     badges.forEach { MenuLabelRow(it) }
+                    Text("Zutaten und Allergene im Original bei meinIBS prüfen.",
+                        style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

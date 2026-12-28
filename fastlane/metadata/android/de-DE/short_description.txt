@@ -1,1 +1,1 @@
-meinIBS-Speiseplan mit mehreren Konten, Widgets und Schülermodus
+Inoffizielle App für meinIBS mit Wochenplan, Bestellungen und Widgets

@@ -1,1 +1,1 @@
-View meinIBS menus with multiple accounts, home screen widgets and student mode
+Unofficial meinIBS app for weekly menus, meal orders and home screen widgets

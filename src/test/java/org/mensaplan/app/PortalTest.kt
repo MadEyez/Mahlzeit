@@ -149,6 +149,43 @@ class PortalTest {
         assertEquals(ChangeStatus.CHANGED, portal.change(shown, shown.meals.first()).status)
         assertEquals(2, mock.requestCount)
     }
+    @Test fun malformedFieldsDoNotAuthorizeAnOrder() {
+        fun parse(json: String) = parseWeek(Json.parseToJsonElement(json).jsonObject, start)
+        val data = body(0)
+        for (invalid in listOf(
+            data.replaceFirst("\"Essen 1\"", "123"),
+            data.replaceFirst("\"menuName\"", "\"menuPrice\":\"unbekannt\",\"menuName\""),
+            data.replaceFirst("\"disableOrdering\":false", "\"disableOrdering\":\"false\"")
+        )) {
+            val week = parse(invalid)
+            assertNull(week.action(week.meals.first()))
+        }
+        val malformed = data.replaceFirst("\"quantity\":0", "\"quantity\":\"0\"")
+        val week = parse(malformed)
+        assertNull(week.action(week.meals.last()))
+        val unresolved = plan(0).copy(uncertainDays = setOf(start.toString()))
+        assertFalse(week.refreshed(unresolved).complete)
+        server { mock, portal ->
+            mock.enqueue(MockResponse().setBody(malformed))
+            val shown = plan(0)
+            assertEquals(ChangeStatus.CHANGED, portal.change(shown, shown.meals.last()).status)
+            assertEquals(2, mock.requestCount)
+        }
+    }
+
+    @Test fun malformedRecheckKeepsOrderLockedWithoutReplay() = server { mock, portal ->
+        mock.enqueue(MockResponse().setBody(body(0)))
+        mock.enqueue(MockResponse())
+        mock.enqueue(MockResponse().setBody(body(1).replace("\"orderPlaced\":true", "\"orderPlaced\":\"true\"")))
+        val before = plan(0)
+        val result = portal.change(before, before.meals.first())
+        assertEquals(ChangeStatus.UNKNOWN, result.status)
+        assertNull(result.week.action(before.meals.first()))
+        assertEquals(4, mock.requestCount)
+        assertEquals("/" + weekPath(start), mock.takeRequest().path)
+        assertEquals("/place_order/$start/MENU_1", mock.takeRequest().path)
+        assertEquals("/" + weekPath(start), mock.takeRequest().path)
+    }
     @Test fun unchangedBookingIsNotSuccess() = server { mock, portal ->
         repeat(3) { mock.enqueue(MockResponse().setBody(body(0))) }
         assertEquals(ChangeStatus.UNKNOWN, portal.change(plan(0), plan(0).meals.first()).status)

@@ -2,7 +2,9 @@
 
 [![Android CI](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
 
-**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android** (ab Android 8.0). Unabhängiger Open-Source-Client — verbindet sich direkt über HTTPS mit meinIBS, ohne eigenen Server, Werbung oder Tracker.
+**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android** (ab Android 8.0). Mahlzeit ist eine inoffizielle Open-Source-App. Sie wird unabhängig vom Betreiber von meinIBS entwickelt und verbindet sich direkt über HTTPS mit dem Portal. Es gibt keinen eigenen Server, keine Werbung und keine Tracker.
+
+**Ohne Konto ausprobieren** – Tippe über den Anmeldefeldern auf „Offline-Demo ansehen“. Bestellungen für Mia und Ben sind simuliert und kostenlos.
 
 [Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
 
@@ -27,17 +29,19 @@
 - **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen gespeicherte Gerichte und den Buchungsstatus ohne Preise oder Guthaben. Je nach Größe stehen Kontokürzel, Gericht und Bild nebeneinander oder untereinander.
 - **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
 - **Mehrere Konten & Offline-Archiv:** Farbe und Form des Anfangsbuchstabens helfen dir, deine Konten zu unterscheiden. Die App vergibt automatisch Denim (Kreis), Petrol (abgerundetes Quadrat) und Pflaume (Blatt). Unter **Konto → Einstellungen → Kontofarbe** kannst du die Kombination pro Konto ändern. Die Widgets übernehmen die Auswahl. Mehrere Konten können dieselbe Farbe verwenden. Du kannst eigene Anzeigenamen vergeben, die Anmeldung über den Android Keystore speichern und vergangene Wochen importieren. Ab 48 Stunden warnt die App vor alten Daten.
-- **Offline-Demo & Anleitung:** Zwei erfundene Beispielwochen direkt von der Startseite ohne Anmeldung ausprobieren. Der Kreispfeil lädt die Beispielwoche lokal neu. Eine integrierte Schritt-für-Schritt-Tour erklärt die Bedienung in der App.
+- **Offline-Demo & Anleitung** – Mia und Ben haben eigene Buchungen, Preise, Guthaben, Favoriten, Symbole und Filter. Bestelle, buche um oder storniere in zwei Beispielwochen. Nach der Bestätigung ändert sich das fiktive Guthaben um den Preis oder die Differenz. Zwei Archivwochen sind nur zum Ansehen da. Beide Widget-Vorschauen laufen in der App. Die Demo legt keine echten Widgets an und verändert keine bestehenden.
+- **Schülermodus ausprobieren** – Die Demo-PIN und ihre Rechte gelten nur für Mia und Ben. Ein aktiver Schülermodus auf dem Gerät hat Vorrang. Beim Zurücksetzen oder Beenden der Demo werden auch PIN, Rechte und Demo-Design verworfen. Ein zuvor gespeicherter Offline-Plan ist über „Zurück zum Plan“ wieder erreichbar.
 
 ## Hinweise
 
-- **Inoffizieller Client:** Mahlzeit nutzt die interne Schnittstelle von meinIBS; Funktionsumfang und Menükennzeichen hängen von der jeweiligen Einrichtung ab.
+- **Unabhängiger Client** – Mahlzeit verwendet die interne Schnittstelle von meinIBS. Der Funktionsumfang hängt von deiner Einrichtung ab. Änderungen am Portal können die App beeinträchtigen.
+- **Bilder und Menükennzeichen** – Mahlzeit entstand anhand einer einzelnen Mensa. Bei regionalen Gerichtsnamen kann die Bildauswahl danebenliegen. Je nach Einrichtung können Kürzel für Fisch, Fleisch oder vegetarische Gerichte anders verwendet werden. Die App wertet nur erkannte Kürzel im Menütitel als Kennzeichen aus. Ein fehlendes Symbol schließt keine Zutat aus. Prüfe Zutaten und Allergene im Original bei meinIBS und frage bei Unklarheiten deine Mensa.
 - **Lokal gespeichert:** Bewertungen, eigene Symbole, Filter und Archiv bleiben auf dem Gerät. Bei „Status unklar“ nach einer Änderung zuerst im Portal prüfen, bevor erneut gebucht wird.
 - **Umbenennung:** Mensaplan heißt jetzt **Mahlzeit**; bei regulären Updates bleiben Konten und Einstellungen erhalten.
 
 ## Entwicklung
 
-Mit JDK 17/21, Android SDK Platform 35, Build Tools 35.0.0 und gesetztem `ANDROID_HOME`:
+Mit JDK 17/21, Android SDK Platform 36, Build Tools 35.0.0 und gesetztem `ANDROID_HOME`:
 
 ```sh
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug

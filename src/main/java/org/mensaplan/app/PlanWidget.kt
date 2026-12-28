@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.appwidget.*
 import android.content.*
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.Build
 import android.util.SizeF
@@ -21,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
@@ -166,6 +168,27 @@ internal fun PlanStore.widgetDays(today: LocalDate, wide: Boolean, now: Long): M
     }
 }
 
+internal class WidgetBitmaps {
+    private data class ArtKey(val drawable: Int, val pixels: Int, val badge: Color?)
+    private data class InitialKey(val name: String, val accent: AccountAccent, val dark: Boolean, val pixels: Int)
+    private val artworks = mutableMapOf<ArtKey, Bitmap>()
+    private val initials = mutableMapOf<InitialKey, Bitmap>()
+
+    fun artwork(context: Context, drawable: Int, pixels: Int, badge: Color?): Bitmap =
+        artworks.getOrPut(ArtKey(drawable, pixels.coerceIn(32, 320), badge)) {
+            context.dishArtwork(drawable, pixels, badge)
+        }
+
+    fun initial(name: String, accent: AccountAccent, dark: Boolean, pixels: Int): Bitmap =
+        initials.getOrPut(InitialKey(name, accent, dark, pixels)) {
+            widgetInitial(name, accent, dark, pixels)
+        }
+
+    val count get() = artworks.size + initials.size
+    val byteCount get() = artworks.values.sumOf { it.allocationByteCount } +
+        initials.values.sumOf { it.allocationByteCount }
+}
+
 @WorkerThread
 private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     val provider = manager.getAppWidgetInfo(id)?.provider ?: return
@@ -177,9 +200,15 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     val days = store?.widgetDays(today, wide, System.currentTimeMillis())
         ?: mapOf(today to WidgetDay("Konto nicht aktiv", "App öffnen"))
     val name = store?.let { accountLabel(it) } ?: "Mahlzeit"
-    val options = manager.getAppWidgetOptions(id)
-    fun layout(height: Int, width: Int) = widgetLayout(id, name, days, height, accent, width)
-    val views = if (Build.VERSION.SDK_INT >= 31) {
+    val views = buildWidgetViews(id, name, days, accent, wide, manager.getAppWidgetOptions(id))
+    if (account == widgetAccount(id)) manager.updateAppWidget(id, views)
+}
+
+internal fun Context.buildWidgetViews(id: Int, name: String, days: Map<LocalDate, WidgetDay>,
+                                      accent: AccountAccent?, wide: Boolean, options: Bundle = Bundle(),
+                                      bitmaps: WidgetBitmaps = WidgetBitmaps()): RemoteViews {
+    fun layout(height: Int, width: Int) = widgetLayout(id, name, days, height, accent, width, bitmaps)
+    return if (Build.VERSION.SDK_INT >= 31) {
         // Android chooses the nearest fitting size in both dimensions. Offer
         // all three main heights at each width so wide widgets keep their tall layout.
         val rowWidth = if (wide) 480 else 240
@@ -198,11 +227,11 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0))
         )
     }
-    if (account == widgetAccount(id)) manager.updateAppWidget(id, views)
 }
 
 internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int,
-                                  account: AccountAccent?, width: Int): RemoteViews {
+                                  account: AccountAccent?, width: Int,
+                                  bitmaps: WidgetBitmaps = WidgetBitmaps()): RemoteViews {
     val short = height < 136
     val row = short && height >= 82 && width >= days.size * 240
     val dayLayout = when {
@@ -219,7 +248,7 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
     val warning = Mahlzeit.warningText(dark).toArgb()
     val panel = RemoteViews(packageName, R.layout.widget_plan)
     if (account != null && !short) {
-        panel.setImageViewBitmap(R.id.widget_logo, widgetInitial(name, account, dark, dp(22)))
+        panel.setImageViewBitmap(R.id.widget_logo, bitmaps.initial(name, account, dark, dp(22)))
     } else panel.setImageViewResource(R.id.widget_logo, R.drawable.lunch)
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
     panel.setTextColor(R.id.widget_name, accent)
@@ -241,7 +270,7 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
         val cell = RemoteViews(packageName, dayLayout)
         if (short && account != null && index == 0) {
             cell.setViewVisibility(R.id.widget_initial, View.VISIBLE)
-            cell.setImageViewBitmap(R.id.widget_initial, widgetInitial(name, account, dark, dp(if (row) 36 else 16)))
+            cell.setImageViewBitmap(R.id.widget_initial, bitmaps.initial(name, account, dark, dp(if (row) 36 else 16)))
             cell.setContentDescription(R.id.widget_initial, name)
         }
         val label = if (index == 0) "Heute" else "Morgen"
@@ -271,7 +300,7 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
                 else -> 40
             }
             val badge = if (index == 0 && day.booked) Mahlzeit.rosette(dark) else null
-            cell.setImageViewBitmap(R.id.widget_picture, dishArtwork(image.first, dp(size), badge))
+            cell.setImageViewBitmap(R.id.widget_picture, bitmaps.artwork(this, image.first, dp(size), badge))
         } else cell.setTextViewText(R.id.widget_symbol, icon)
         panel.addView(R.id.widget_days, cell)
     }
