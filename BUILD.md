@@ -35,3 +35,32 @@ den Commit und die SHA-256-Prüfsumme der unsignierten APK aus. Die temporären
 Builds werden anschließend gelöscht.
 
 Die signierte APK einer Veröffentlichung hat durch die Signatur eine andere Prüfsumme.
+
+## Lokal veröffentlichen
+
+Ohne Argument prüft `./scripts/release.sh` nur den Build. Mit `--sign` signiert
+es zusätzlich lokal und legt die APK unter `build/distributions/` ab.
+
+**`./scripts/release.sh --publish` signiert und veröffentlicht direkt auf
+GitHub** (MadEyez/mensaplan-android). Dafür müssen `KEYSTORE` und `ANDROID_HOME`
+gesetzt, curl installiert und die GitHub CLI mit Schreibzugriff angemeldet sein
+(`gh auth login --hostname github.com`). Das Schlüsselpasswort lokal eingeben.
+
+Vorher Version und Versionscode erhöhen, die Fastlane-Änderungstexte für
+de-DE und en-US ergänzen und den geprüften Commit auf main pushen.
+Der Arbeitsbaum muss sauber und der neue Tag lokal und auf GitHub frei sein.
+Ein separater Aufruf mit `--sign` ist überflüssig. Eine bereits vorhandene
+APK muss bytegleich mit der frisch signierten Datei sein.
+
+Für GitHub gehört zusätzlich eine Datei `releases/X.Y.Z.md` in den Release-Commit.
+Sie enthält die ausführlichen deutschen Änderungen als Markdown-Liste mit
+fettgedruckten Kurzbeschreibungen wie in [1.2.5](releases/1.2.5.md).
+Bei fehlender oder leerer Datei bricht `--publish` vor dem Build ab.
+Die kurzen Fastlane-Texte bleiben für F-Droid bestimmt.
+
+Das Skript ergänzt die Überschrift „Neu in Mahlzeit X.Y.Z“ und den Abschnitt
+„Installation“ mit Paketdaten, APK-Dateinamen und beiden SHA-256-Werten.
+Es lädt nur die APK hoch. Danach prüft es den Tag und den
+öffentlichen Download. Bei Fehlern nach Beginn des Uploads zuerst auf GitHub
+Release, Entwürfe und Tag prüfen. Eine Veröffentlichung wird bei einem
+Prüffehler nicht automatisch zurückgenommen.
