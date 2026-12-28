@@ -7,24 +7,24 @@
 ## Ansichten (Beispieldaten)
 
 <p>
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Heute mit gebuchtem Gericht und Alternativen zum Umbuchen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Heute-Karte in Denim mit gebuchter Gemüse-Lasagne und einer Alternative zum Umbuchen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Schülermodus mit Umbuchungen und Preisen ohne Guthaben">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Symbole für Gerichte auswählen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Startbildschirm mit den Widgets „Heute“ und „Heute und morgen“">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Essenspreise pro Konto einschalten">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design mit Petrol">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Widget-Vorschau für drei Beispielkonten in Denim, Petrol und Pflaume">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Kontomenü in Pflaume mit aktivierter Preisanzeige">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Bestellung vor dem Absenden mit Preis und Kennzeichen für Rind und Schwein prüfen">
 </p>
 
 ## Funktionen
 
-- **Wochenplan & Heute-Karte:** Aktuelle Woche per Wischen oder Pfeilen durchblättern, mit hervorgehobener blauer Heute-Karte, Wochentagsfilter pro Konto und „Nur gebucht“.
+- **Wochenplan & Heute-Karte:** Aktuelle Woche per Wischen oder Pfeilen durchblättern, mit Heute-Karte in der Kontofarbe, Wochentagsfilter pro Konto und „Nur gebucht“.
 - **Bestellen, umbuchen & stornieren:** Verbindliche Änderungen erst nach ausdrücklicher Bestätigung mit Konto, Datum, Gericht und — sofern meinIBS ihn liefert — dem Essenspreis.
 - **Gerichte auf einen Blick:** Wähle aus 67 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
-- **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen nur gespeicherte Daten, ohne Preise oder Guthaben.
+- **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen gespeicherte Gerichte und den Buchungsstatus ohne Preise oder Guthaben. Je nach Größe stehen Kontokürzel, Gericht und Bild nebeneinander oder untereinander.
 - **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
-- **Mehrere Konten & Offline-Archiv:** Beliebige Konten mit eigenen Anzeigenamen, optional verschlüsselte Anmeldung im Android Keystore, Archiv-Import vergangener Wochen und Warnung bei Daten älter als 48 Stunden.
+- **Mehrere Konten & Offline-Archiv:** Bis zu drei Konten lassen sich an Farbe und Form des Anfangsbuchstabens unterscheiden. Die App vergibt automatisch Denim (Kreis), Petrol (abgerundetes Quadrat) und Pflaume (Blatt). Weitere Konten teilen sich diese Kombinationen. Du kannst eigene Anzeigenamen vergeben, die Anmeldung über den Android Keystore speichern und vergangene Wochen importieren. Ab 48 Stunden warnt die App vor alten Daten.
 - **Offline-Demo & Anleitung:** Zwei erfundene Beispielwochen direkt von der Startseite ohne Anmeldung ausprobieren; eine integrierte Schritt-für-Schritt-Tour erklärt die Bedienung in der App.
 
 ## Hinweise

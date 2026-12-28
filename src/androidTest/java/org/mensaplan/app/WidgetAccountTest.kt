@@ -5,7 +5,9 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
 import kotlinx.serialization.encodeToString
@@ -42,17 +44,18 @@ class WidgetAccountTest {
                 runBlocking(Dispatchers.Main) {
                     fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(
                         (dp * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
-                    for (count in 1..2) for (width in listOf(110, 140)) for (height in listOf(58, 85, 150, 220)) {
+                    for (count in 1..2) for (width in listOf(110, 140, 240, 324)) for (height in listOf(58, 85, 136, 150, 194, 220)) {
                         val days = listOf(date, next).take(count).associateWith {
                             widgetDay(plan, it, 100 + planMaxAge) { "" }
                         }
-                        val view = app.widgetLayout(201, "Test", days, height).apply(app, FrameLayout(app))
+                        val view = app.widgetLayout(201, "Test", days, height, AccountAccent.PETROL, width * count)
+                            .apply(app, FrameLayout(app))
                         view.measure(exact(width * count), exact(height))
                         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
                         val cells = view.findViewById<ViewGroup>(R.id.widget_days)
                         fun verify(index: Int, time: String, status: String) {
                             val day = cells.getChildAt(index * 2)
-                            val picture = day.findViewById<android.widget.ImageView>(R.id.widget_picture)
+                            val picture = day.findViewById<ImageView>(R.id.widget_picture)
                             assertEquals(if (height < 136) View.GONE else View.VISIBLE, picture.visibility)
                             if (picture.visibility == View.VISIBLE) assertNotNull(picture.drawable)
                             val label = day.findViewById<TextView>(R.id.widget_date)
@@ -62,11 +65,57 @@ class WidgetAccountTest {
                                 label.layout.getEllipsisCount(label.lineCount - 1))
                             assertEquals(label.text.length, label.layout.getLineEnd(label.lineCount - 1))
                             assertEquals(status, order.text.toString())
+                            val dark = appearance == Appearance.DARK
+                            assertEquals(if (index == 0) Mahlzeit.warningText(dark).toArgb()
+                                else Mahlzeit.scheme(AccountAccent.PETROL, dark).tertiary.toArgb(), order.currentTextColor)
                             assertEquals("$count × $height · $status", 0, order.layout.getEllipsisCount(0))
                             assertTrue(order.height > 0)
                         }
                         verify(0, "Stand unbekannt", "Status unklar")
                         if (count == 2) verify(1, "Veraltet", "Zuletzt gebucht")
+                    }
+                }
+            }
+        } finally {
+            settings.edit().putString("appearance", previous).commit()
+        }
+    }
+
+    @Test fun widgetsKeepTheAssignedAccentAndShowArtWhenItFits() {
+        val date = today()
+        val days = mapOf(date to WidgetDay("Lasagne", "✓ Gebucht", "lasagna", booked = true))
+        val previous = settings.getString("appearance", null)
+        try {
+            for (dark in listOf(false, true)) {
+                settings.edit().putString("appearance", if (dark) "DARK" else "LIGHT").commit()
+                runBlocking(Dispatchers.Main) {
+                    for (accent in AccountAccent.entries) for (height in listOf(58, 82, 136, 194)) {
+                        for (width in listOf(110, 150, 240, 324)) {
+                            val view = app.widgetLayout(201, "Mia", days, height, accent, width)
+                                .apply(app, FrameLayout(app))
+                            val avatar = if (height < 136) R.id.widget_initial else R.id.widget_logo
+                            assertNotNull(view.findViewById<ImageView>(avatar).drawable)
+                            val dateLabel = view.findViewById<TextView>(R.id.widget_date)
+                            assertEquals(accent.colors(dark).primary.toArgb(), dateLabel.currentTextColor)
+                            val picture = view.findViewById<ImageView>(R.id.widget_picture)
+                            val textOnly = height < 136 && width < 144
+                            assertEquals(if (textOnly) View.GONE else View.VISIBLE, picture.visibility)
+                            if (height == 82 && width >= 240) {
+                                fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(
+                                    (dp * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+                                view.measure(exact(width), exact(height))
+                                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                                val initial = view.findViewById<ImageView>(avatar)
+                                assertTrue(initial.right <= dateLabel.left + (dateLabel.parent as View).left)
+                                assertTrue((dateLabel.parent as View).right <= picture.left)
+                                assertEquals("Heute · Mia", dateLabel.text.toString())
+                                for (id in listOf(R.id.widget_date, R.id.widget_meal, R.id.widget_status)) {
+                                    val label = view.findViewById<TextView>(id)
+                                    assertTrue(label.height > 0)
+                                    assertEquals(0, label.layout.getEllipsisCount(0))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -90,14 +139,18 @@ class WidgetAccountTest {
             settings.edit().putString("last", ids[0]).commit()
             widgets.edit().putStringSet("accounts", ids.toSet())
                 .putString("id:101", ids[0]).putString("id:102", ids[1]).commit()
+            assertEquals(AccountAccent.PETROL, app.accountAccent(ids[1]))
             val parent = load()
+            assertEquals(AccountAccent.DENIM, parent.accent)
             assertEquals("Name 0", parent.headerName)
             runBlocking(Dispatchers.Main) { parent.openWidget(102) }
+            assertEquals(AccountAccent.PETROL, parent.accent)
             assertEquals("Name 1", parent.headerName)
             assertEquals("Bild 1", parent.preference("icon:reis"))
             assertEquals("Gericht 1", parent.week!!.meals.single().title)
             settings.edit().putBoolean("student", true).commit()
             val student = load()
+            assertEquals(AccountAccent.PETROL, student.accent)
             assertNull(app.widgetAccount(101))
             assertEquals(ids[1], app.widgetAccount(102))
             runBlocking(Dispatchers.Main) { student.openWidget(101) }
@@ -109,6 +162,7 @@ class WidgetAccountTest {
         } finally {
             settings.edit().remove("last").remove("student").commit()
             widgets.edit().remove("id:101").remove("id:102").putStringSet("accounts", original).commit()
+            ids.forEach { app.releaseAccent(it, false) }
             plans.forEach { it.edit().clear().commit() }
         }
     }

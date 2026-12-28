@@ -16,8 +16,10 @@ class DemoExitTest {
             if (root != null) {
                 val nodes = ArrayDeque<AccessibilityNodeInfo>()
                 nodes.add(root)
+                var scroll: AccessibilityNodeInfo? = null
                 while (nodes.isNotEmpty()) {
                     val node = nodes.removeFirst()
+                    if (node.isScrollable && scroll == null) scroll = node
                     val description = (node.text ?: node.contentDescription)?.toString()
                     if (node.isVisibleToUser && description in listOf(label, "Schließen")) {
                         val target = generateSequence(node) { it.parent }
@@ -32,6 +34,10 @@ class DemoExitTest {
                         break
                     }
                     for (i in 0 until node.childCount) node.getChild(i)?.let(nodes::add)
+                }
+                // On short landscape displays the demo button starts below the login form.
+                if (nodes.isEmpty() && label == "Offline-Demo ansehen") {
+                    scroll?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                 }
             }
             SystemClock.sleep(100)

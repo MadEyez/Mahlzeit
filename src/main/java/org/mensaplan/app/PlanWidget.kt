@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
@@ -31,7 +32,8 @@ import kotlinx.coroutines.*
 
 internal data class WidgetDay(val title: String, val status: String, val icon: String = "",
                               val booked: Boolean = false, val stale: Boolean = false,
-                              val unknownTime: Boolean = false, val lastKnown: Boolean = false)
+                              val unknownTime: Boolean = false, val lastKnown: Boolean = false,
+                              val uncertain: Boolean = false)
 
 internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -> String): WidgetDay {
     if (week == null) return WidgetDay("Kein Plan", "App öffnen")
@@ -55,7 +57,7 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
     val symbol = meal?.resolveIcon { key -> icon(key.removePrefix("icon:")) }.orEmpty()
     return WidgetDay(title, status, symbol, booked = !uncertain && orders.isNotEmpty(),
         stale = week.isStale(now, key), unknownTime = week.dayStamp(key) <= 0,
-        lastKnown = uncertain || key in week.savedDays)
+        lastKnown = uncertain || key in week.savedDays, uncertain = uncertain)
 }
 
 private val Context.settings get() = getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -77,6 +79,7 @@ internal fun Context.removeWidgetAccount(account: String?, all: Boolean) {
     val known = widgets.getStringSet("accounts", null).orEmpty()
     val remaining = if (all) emptySet() else known - setOfNotNull(account)
     widgets.edit { putStringSet("accounts", remaining) }
+    releaseAccent(account, all)
     refreshWidgets()
 }
 
@@ -168,36 +171,56 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     val provider = manager.getAppWidgetInfo(id)?.provider ?: return
     val wide = provider == ComponentName(this, DaysWidget::class.java)
     val account = widgetAccount(id)
+    val accent = account?.let { accountAccent(it) }
     val today = today()
     val store = account?.let { PlanStore(this, it) }
     val days = store?.widgetDays(today, wide, System.currentTimeMillis())
         ?: mapOf(today to WidgetDay("Konto nicht aktiv", "App öffnen"))
     val name = store?.let { accountLabel(it) } ?: "Mahlzeit"
     val options = manager.getAppWidgetOptions(id)
-    fun layout(height: Int) = widgetLayout(id, name, days, height)
+    fun layout(height: Int, width: Int) = widgetLayout(id, name, days, height, accent, width)
     val views = if (Build.VERSION.SDK_INT >= 31) {
-        RemoteViews(mapOf(SizeF(100f, 60f) to layout(85), SizeF(100f, 136f) to layout(150),
-            SizeF(100f, 194f) to layout(220)))
+        // Android chooses the nearest fitting size in both dimensions. Offer
+        // all three main heights at each width so wide widgets keep their tall layout.
+        val rowWidth = if (wide) 480 else 240
+        val widths = if (wide) listOf(220, 288, rowWidth) else listOf(100, 144, rowWidth)
+        RemoteViews(buildMap {
+            put(SizeF(rowWidth.toFloat(), 82f), layout(82, rowWidth))
+            for (width in widths) for (height in listOf(58, 136, 194)) {
+                put(SizeF(width.toFloat(), height.toFloat()), layout(height, width))
+            }
+        })
     } else {
-        RemoteViews(layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140)),
-            layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140)))
+        RemoteViews(
+            layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)),
+            layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0))
+        )
     }
     if (account == widgetAccount(id)) manager.updateAppWidget(id, views)
 }
 
-internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int): RemoteViews {
+internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int,
+                                  account: AccountAccent?, width: Int): RemoteViews {
     val short = height < 136
+    val row = short && height >= 82 && width >= days.size * 240
     val dayLayout = when {
+        row -> R.layout.widget_day_row
         short -> R.layout.widget_day_short
         height >= 194 -> R.layout.widget_day_tall
         else -> R.layout.widget_day
     }
     val dark = darkWidget()
-    val ink = if (dark) 0xffe8eef5.toInt() else 0xff15202b.toInt()
-    val accent = if (dark) 0xff9db4ff.toInt() else 0xff2340d9.toInt()
-    val green = if (dark) 0xff85dcb9.toInt() else 0xff086347.toInt()
+    val scheme = Mahlzeit.scheme(account ?: AccountAccent.DENIM, dark)
+    val ink = scheme.onSurface.toArgb()
+    val accent = scheme.primary.toArgb()
+    val green = scheme.tertiary.toArgb()
+    val warning = Mahlzeit.warningText(dark).toArgb()
     val panel = RemoteViews(packageName, R.layout.widget_plan)
-    panel.setImageViewResource(R.id.widget_logo, R.drawable.lunch)
+    if (account != null && !short) {
+        panel.setImageViewBitmap(R.id.widget_logo, widgetInitial(name, account, dark, dp(22)))
+    } else panel.setImageViewResource(R.id.widget_logo, R.drawable.lunch)
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
     panel.setTextColor(R.id.widget_name, accent)
     panel.setTextViewText(R.id.widget_name, name)
@@ -209,12 +232,18 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     panel.removeAllViews(R.id.widget_days)
     if (short) {
-        panel.setViewPadding(R.id.widget_root, dp(9), dp(3), dp(9), dp(3))
+        val inset = dp(if (row) 16 else 9)
+        panel.setViewPadding(R.id.widget_root, inset, dp(3), inset, dp(3))
         panel.setViewVisibility(R.id.widget_header, View.GONE)
     }
     days.entries.forEachIndexed { index, (date, day) ->
         if (index > 0) panel.addView(R.id.widget_days, RemoteViews(packageName, R.layout.widget_separator))
         val cell = RemoteViews(packageName, dayLayout)
+        if (short && account != null && index == 0) {
+            cell.setViewVisibility(R.id.widget_initial, View.VISIBLE)
+            cell.setImageViewBitmap(R.id.widget_initial, widgetInitial(name, account, dark, dp(if (row) 36 else 16)))
+            cell.setContentDescription(R.id.widget_initial, name)
+        }
         val label = if (index == 0) "Heute" else "Morgen"
         val stamp = date.format(DateTimeFormatter.ofPattern("dd.MM.", Locale.GERMANY))
         cell.setTextViewText(R.id.widget_date, when {
@@ -223,23 +252,27 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
             short -> "$label · $name"
             else -> "$label · $stamp"
         })
-        cell.setTextColor(R.id.widget_date, if (day.stale || day.unknownTime) (if (dark) 0xffffce89.toInt() else 0xff904500.toInt()) else accent)
+        cell.setTextColor(R.id.widget_date, if (day.stale || day.unknownTime) warning else accent)
         cell.setTextViewText(R.id.widget_meal, day.title)
         cell.setTextColor(R.id.widget_meal, ink)
         cell.setTextViewText(R.id.widget_status, day.status)
-        cell.setTextColor(R.id.widget_status, if (day.booked) green else accent)
-        // Leave the full line for a warning in the compact layout.
-        val icon = if (short && (day.lastKnown || day.unknownTime)) "" else day.icon
+        cell.setTextColor(R.id.widget_status, if (day.uncertain) warning else if (day.booked) green else accent)
+        // In the smallest cells the name, status and warning need the full width.
+        val textOnly = short && (width < 144 * days.size || day.lastKnown || day.unknownTime || day.stale)
+        val icon = if (textOnly) "" else day.icon
         val image = illustrations[icon]
         cell.setViewVisibility(R.id.widget_picture, if (image == null) View.GONE else View.VISIBLE)
         cell.setViewVisibility(R.id.widget_symbol, if (image == null && icon.isNotEmpty()) View.VISIBLE else View.GONE)
-        if (image != null) cell.setImageViewBitmap(R.id.widget_picture,
-            dishArtwork(image.first, dp(when (dayLayout) {
+        if (image != null) {
+            val size = when (dayLayout) {
                 R.layout.widget_day_tall -> 108
+                R.layout.widget_day_row -> 56
                 R.layout.widget_day_short -> 38
                 else -> 40
-            })))
-        else cell.setTextViewText(R.id.widget_symbol, icon)
+            }
+            val badge = if (index == 0 && day.booked) Mahlzeit.rosette(dark) else null
+            cell.setImageViewBitmap(R.id.widget_picture, dishArtwork(image.first, dp(size), badge))
+        } else cell.setTextViewText(R.id.widget_symbol, icon)
         panel.addView(R.id.widget_days, cell)
     }
     return panel
@@ -260,7 +293,7 @@ class WidgetSetup : ComponentActivity() {
             return
         }
         setContent {
-            MaterialTheme(colorScheme = if (darkWidget()) Mahlzeit.dark else Mahlzeit.light) {
+            MahlzeitTheme(darkWidget(), AccountAccent.DENIM) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -271,9 +304,13 @@ class WidgetSetup : ComponentActivity() {
                         if (ids.size > 1) Text("Unter Konto → Einstellungen kannst du eigene Anzeigenamen vergeben.")
                         ids.forEach { key ->
                             val current = key == settings.getString("last", null)
-                            val label by produceState<String?>(null, key) {
-                                value = withContext(PlanStore.io) { accountLabel(PlanStore(applicationContext, key)) }
+                            val badge by produceState<AccountBadge?>(null, key) {
+                                value = withContext(PlanStore.io) {
+                                    AccountBadge(accountLabel(PlanStore(applicationContext, key)), accountAccent(key))
+                                }
                             }
+                            val item = badge ?: return@forEach
+                            val colors = item.accent.colors(LocalDark.current)
                             Button({
                                 if (key in accounts()) {
                                     lifecycleScope.launch {
@@ -287,8 +324,12 @@ class WidgetSetup : ComponentActivity() {
                                         finish()
                                     }
                                 } else finish()
-                            }, Modifier.fillMaxWidth(), enabled = label != null) {
-                                Text(label.orEmpty() + if (current) " · aktiv" else "")
+                            }, Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = colors.primary,
+                                    contentColor = colors.onPrimary)) {
+                                Initial(item.label, item.accent, 30.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(item.label + if (current) " · aktiv" else "")
                             }
                         }
                         TextButton({ finish() }) { Text("Abbrechen") }

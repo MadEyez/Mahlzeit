@@ -1,1 +1,1 @@
-Browse meinIBS menus and set permissions for children across multiple accounts
+View meinIBS menus with multiple accounts, home screen widgets and student mode

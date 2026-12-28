@@ -231,7 +231,7 @@ class PlanModel internal constructor(
         }
     }
 
-    private class ActivePlan(val store: PlanStore, index: PlanStore.Index) {
+    private class ActivePlan(val store: PlanStore, index: PlanStore.Index, val accent: AccountAccent) {
         var dates by mutableStateOf(index.dates)
         val preferences = index.preferences
         @Volatile var closed = false
@@ -239,6 +239,7 @@ class PlanModel internal constructor(
     }
 
     private var plan by mutableStateOf<ActivePlan?>(null)
+    internal val accent get() = plan?.accent ?: AccountAccent.DENIM
     internal val account get() = plan?.store?.id
     val headerName: String get() = if (sample) "Demo" else
         sessions.displayName(user, preference("alias")).ifBlank { accountLabel }
@@ -248,10 +249,13 @@ class PlanModel internal constructor(
         val id = user.ifEmpty { "Offline · " + account.orEmpty().take(6).uppercase() }
         return if (alias.isBlank()) id else "$alias · $id"
     }
-    suspend fun switchLabel(name: String): String {
-        val alias = withContext(PlanStore.io) { PlanStore(context, accountId(name)).preference("alias") }
+    internal suspend fun switchBadge(name: String): AccountBadge {
+        val (alias, accent) = withContext(PlanStore.io) {
+            val id = accountId(name)
+            PlanStore(context, id).preference("alias") to context.accountAccent(id)
+        }
         val label = sessions.displayName(name, alias)
-        return if (label.isBlank()) name else "$label · $name"
+        return AccountBadge(if (label.isBlank()) name else "$label · $name", accent)
     }
     val sample get() = account == "demo"
     val active get() = account != null
@@ -307,7 +311,7 @@ class PlanModel internal constructor(
             val index = store.index()
             val week = if (id == "demo") demo else
                 store.week(start) ?: index.dates.lastOrNull()?.let(store::week)
-            ActivePlan(store, index) to week
+            ActivePlan(store, index, context.accountAccent(id)) to week
         }
         plan = selected
         week = saved

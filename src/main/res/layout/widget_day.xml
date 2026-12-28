@@ -1,10 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-        <TextView android:id="@+id/widget_date" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:textSize="12sp" android:maxLines="2"
-            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_date" android:textStyle="bold" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="12sp" android:maxLines="2"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp"
             android:autoSizeMaxTextSize="12sp" android:autoSizeStepGranularity="1sp" />
         <ImageView android:id="@+id/widget_picture" android:layout_width="40dp" android:layout_height="40dp"
             android:importantForAccessibility="no" />
@@ -12,10 +12,13 @@
             android:shadowColor="#B8132034" android:shadowDy="2" android:shadowRadius="4"
             android:textSize="23sp" android:importantForAccessibility="no" />
     </LinearLayout>
-    <TextView android:id="@+id/widget_meal" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:ellipsize="end" android:maxLines="2" android:textSize="15sp" android:textStyle="bold" />
-    <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
-        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp"
+    <TextView android:id="@+id/widget_meal" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:includeFontPadding="false"
+        android:ellipsize="end" android:maxLines="2" android:breakStrategy="balanced"
+        android:hyphenationFrequency="normal" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12dp" android:autoSizeMaxTextSize="15sp" android:textSize="15sp" style="@style/WidgetMeal" />
+    <TextView android:id="@+id/widget_status" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="16dp"
+        android:includeFontPadding="false" android:gravity="center_vertical" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp"
         android:autoSizeMaxTextSize="12sp" android:autoSizeStepGranularity="1sp" />
 </LinearLayout>

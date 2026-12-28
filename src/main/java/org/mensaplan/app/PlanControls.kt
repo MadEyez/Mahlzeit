@@ -14,11 +14,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -35,20 +38,23 @@ internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>
     }
 
 @Composable
-internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier, onToday: () -> Unit, load: (LocalDate) -> Unit) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
-        val last = start.plusDays(6)
-        val pattern = if (start.month == last.month) "dd." else "dd.MM."
-        val year = if (last.year == today().year) "" else last.label("yyyy")
-        Text(start.range().substringBefore(" · ") + " · " + start.label(pattern) + "–" + last.label("dd.MM.") + year,
-            Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold,
-            style = MaterialTheme.typography.titleSmall)
-        TextButton(onClick = onToday, enabled = enabled, modifier = Modifier.heightIn(min = 44.dp),
-            colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Heute", fontWeight = FontWeight.Bold) }
-        WeekArrow("›", "Nächste Woche", links.next, enabled, load)
+internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier,
+                     layout: PlanLayout, onToday: () -> Unit, load: (LocalDate) -> Unit) {
+    val last = start.plusDays(6)
+    val pattern = if (start.month == last.month) "dd." else "dd.MM."
+    val year = if (last.year == today().year) "" else last.label("yyyy")
+    val range = start.range().substringBefore(" · ") + " · " + start.label(pattern) + "–" + last.label("dd.MM.") + year
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (layout.stackControls) Text(range, textAlign = TextAlign.Center, style = layout.label)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (layout.stackControls) Arrangement.SpaceBetween else Arrangement.spacedBy(6.dp)) {
+            WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
+            if (!layout.stackControls) Text(range, Modifier.weight(1f), textAlign = TextAlign.Center, style = layout.label)
+            TextButton(onClick = onToday, enabled = enabled, modifier = Modifier.minimumInteractiveComponentSize(),
+                colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Heute", style = layout.label) }
+            WeekArrow("›", "Nächste Woche", links.next, enabled, load)
+        }
     }
 }
 
@@ -61,8 +67,8 @@ private fun WeekArrow(symbol: String, description: String, date: LocalDate?, ena
 }
 
 @Composable
-internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
-    FilterChip(selected, toggle, modifier = Modifier.heightIn(min = 44.dp), border = null,
+internal fun PlanFilter(label: String, selected: Boolean, layout: PlanLayout, toggle: () -> Unit) {
+    FilterChip(selected, toggle, modifier = Modifier.minimumInteractiveComponentSize(), border = null,
         colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface,
             labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
@@ -72,7 +78,7 @@ internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
                 exit = shrinkHorizontally() + fadeOut()) {
                 Text("✓ ", fontWeight = FontWeight.Bold)
             }
-            Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 10.dp))
+            Text(label, style = layout.label, modifier = Modifier.padding(vertical = layout.pillVertical))
         }
     })
 }
@@ -95,10 +101,10 @@ internal fun Accounts(
             .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Konten", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Initial(vm.headerName)
+                    Initial(vm.headerName, vm.accent)
                     Column(Modifier.weight(1f)) {
                         Text("Aktives Konto", style = MaterialTheme.typography.labelMedium)
                         Text(vm.accountLabel, style = MaterialTheme.typography.titleMedium)
@@ -107,14 +113,15 @@ internal fun Accounts(
                 }
             }
             others.forEach { name ->
-                val label by produceState(name, name) { value = vm.switchLabel(name) }
+                val badge by produceState<AccountBadge?>(null, name) { value = vm.switchBadge(name) }
                 Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Konto wechseln") {
                     close()
                     vm.switchTo(name)
                 }.padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Initial(label)
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    badge?.let { Initial(it.label, it.accent) }
+                        ?: Icon(painterResource(R.drawable.ic_account_circle), null, Modifier.size(38.dp))
+                    Text(badge?.label ?: name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Text("›", fontSize = 24.sp)
                 }
             }
@@ -222,11 +229,14 @@ internal fun Accounts(
 }
 
 @Composable
-private fun Initial(label: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Text(label.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
-        }
+internal fun Initial(label: String, accent: AccountAccent, size: Dp = 38.dp) {
+    val colors = accent.colors(LocalDark.current)
+    Box(Modifier.size(size).background(colors.container, accent.shape).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center) {
+        // A decorative monogram stays inside the badge at large system font sizes.
+        val font = with(LocalDensity.current) { (size * .5f).toSp() }
+        Text(accountInitial(label), color = colors.onContainer, fontFamily = planFont, fontWeight = FontWeight.Black,
+            fontSize = font, lineHeight = font, maxLines = 1)
     }
 }
 

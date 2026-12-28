@@ -1,0 +1,1 @@
+Account initials now have matching colours and shapes in the app and widgets. The first three accounts use distinct combinations in denim blue, teal and plum. The Today card highlights your order. Bolder headings and adjusted spacing make the weekly menu easier to scan. Short, wide widgets show the account, meal and order status side by side.
