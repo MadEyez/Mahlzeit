@@ -269,7 +269,10 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
             .fillMaxWidth().minimumInteractiveComponentSize()
             .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() })
     }
-    if (!layout.scrollHeader) header()
+    if (!layout.scrollHeader) {
+        header()
+        Spacer(Modifier.height(layout.cardGap))
+    }
     val selected = week?.let { LocalDate.parse(it.start) } ?: initialWeek(today())
     val adjacent = weekLinks(selected, vm.online, dates)
     val pages = listOfNotNull(adjacent.previous, selected, adjacent.next)
@@ -323,7 +326,10 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
             }
             val links = weekLinks(start, vm.online, dates)
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(layout.cardGap),
-                contentPadding = PaddingValues(vertical = layout.cardGap)) {
+                contentPadding = PaddingValues(
+                    top = if (layout.scrollHeader) layout.cardGap else 0.dp,
+                    bottom = layout.cardGap
+                )) {
                 item {
                     if (layout.scrollHeader) {
                         header()
