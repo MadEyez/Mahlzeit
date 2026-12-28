@@ -93,7 +93,8 @@ class DemoStudentUiTest {
     }
 
     private fun click(label: String, exact: Boolean = true) {
-        val deadline = SystemClock.elapsedRealtime() + 10_000L
+        val deadline = SystemClock.elapsedRealtime() + 15_000L
+        var lastScroll = 0L
         while (SystemClock.elapsedRealtime() < deadline) {
             val nodes = allNodes()
             if (dismissTour(nodes)) {
@@ -106,15 +107,22 @@ class DemoStudentUiTest {
             if (node != null) {
                 val target = generateSequence(node) { it.parent }.firstOrNull { it.isClickable && it.isEnabled }
                 if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
-            } else if (label == "Demo beenden" || label == "Demo-Schülermodus aktiv, mit Demo-PIN öffnen") {
-                // A fixed number of scrolls can be consumed by the outgoing dialog.
-                verticalScroll(nodes, down = false)
-            } else if (label.startsWith("Umbuchen") || label in listOf(
-                "Offline-Demo ansehen", "Rechte im Schülermodus", "PIN festlegen und Schülermodus aktivieren",
-                "PIN ändern", "Favoriten ändern", "Symbole ändern", "Erscheinungsbild ändern",
-                "Essenspreise anzeigen", "Guthaben anzeigen", "Demo zurücksetzen"
-            )) {
-                verticalScroll(nodes, down = true)
+            } else {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastScroll >= 650L) {
+                    if (label == "Demo beenden" || label == "Demo-Schülermodus aktiv, mit Demo-PIN öffnen") {
+                        // A fixed number of scrolls can be consumed by the outgoing dialog.
+                        verticalScroll(nodes, down = false)
+                        lastScroll = now
+                    } else if (label.startsWith("Umbuchen") || label in listOf(
+                        "Offline-Demo ansehen", "Rechte im Schülermodus", "PIN festlegen und Schülermodus aktivieren",
+                        "PIN ändern", "Favoriten ändern", "Symbole ändern", "Erscheinungsbild ändern",
+                        "Essenspreise anzeigen", "Guthaben anzeigen", "Demo zurücksetzen"
+                    )) {
+                        verticalScroll(nodes, down = true)
+                        lastScroll = now
+                    }
+                }
             }
             SystemClock.sleep(100)
         }

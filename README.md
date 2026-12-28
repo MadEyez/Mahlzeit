@@ -41,7 +41,7 @@
 
 ## Entwicklung
 
-Mit JDK 17/21, Android SDK Platform 36, Build Tools 35.0.0 und gesetztem `ANDROID_HOME`:
+Mit JDK 17/21, Android SDK Platform 37.0, Build Tools 36.0.0 und gesetztem `ANDROID_HOME`:
 
 ```sh
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug

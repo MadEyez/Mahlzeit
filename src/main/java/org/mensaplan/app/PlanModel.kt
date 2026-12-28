@@ -69,6 +69,8 @@ class PlanModel internal constructor(
     internal val student get() = deviceStudent || (demoStudent?.active == true)
     internal var accessGeneration by mutableIntStateOf(0)
         private set
+    internal var demoReset by mutableIntStateOf(0)
+        private set
 
     private var devicePermissions by mutableStateOf(
         settings.getStringSet("studentPermissions", null)?.let { names ->
@@ -571,6 +573,7 @@ class PlanModel internal constructor(
     }
 
     private fun startDemo() {
+        demoReset++
         demoAppearance = null
         demoStudent = DemoStudent()
         demoPlans = DemoAccount.entries.associateWith { DemoPlan(it) }

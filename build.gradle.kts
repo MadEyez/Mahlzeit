@@ -1,27 +1,46 @@
+import javax.inject.Inject
+
 plugins {
-    id("com.android.application") version "8.13.2"
-    id("org.jetbrains.kotlin.android") version "2.1.20"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.1.20"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
+    id("com.android.application") version "9.5.3"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
-val releaseLicenses = tasks.register<Sync>("releaseLicenses") {
-    from("LICENSE", "NOTICE.md", "DEPENDENCIES.txt")
-    from("LICENSES") { into("LICENSES") }
-    into(layout.buildDirectory.dir("generated/licenseAssets"))
+abstract class CopyLicenseAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val rootFiles: ConfigurableFileCollection
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val licensesDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fs.sync {
+            from(rootFiles)
+            from(licensesDir) { into("LICENSES") }
+            into(outputDir)
+        }
+    }
 }
 
 android {
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/licenseAssets"))
     buildTypes.configureEach { vcsInfo.include = false }
     namespace = "org.mensaplan.app"
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
     }
-    compileSdk = 36
+    compileSdk = 37
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,7 +48,7 @@ android {
     defaultConfig {
         applicationId = "org.mensaplan.app"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionName = "1.3.0"
@@ -53,11 +72,30 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
 }
 
+androidComponents {
+    onVariants { variant ->
+        val copyLicenses = tasks.register<CopyLicenseAssets>(
+            "copy${variant.name.replaceFirstChar(Char::uppercase)}LicenseAssets"
+        ) {
+            rootFiles.from(
+                layout.projectDirectory.file("LICENSE"),
+                layout.projectDirectory.file("NOTICE.md"),
+                layout.projectDirectory.file("DEPENDENCIES.txt")
+            )
+            licensesDir.set(layout.projectDirectory.dir("LICENSES"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            copyLicenses,
+            CopyLicenseAssets::outputDir
+        )
+    }
+}
+
 val appCode = requireNotNull(android.defaultConfig.versionCode)
 val appVersion = requireNotNull(android.defaultConfig.versionName)
 val metadataRoot = layout.projectDirectory.dir("fastlane/metadata/android")
 
-val checkFdroidMetadata by tasks.registering {
+val checkFdroidMetadata = tasks.register("checkFdroidMetadata") {
     group = "verification"
     doLast {
         for (locale in listOf("de-DE", "en-US")) {
@@ -78,7 +116,6 @@ val checkFdroidMetadata by tasks.registering {
 }
 
 tasks.named("check") { dependsOn(checkFdroidMetadata) }
-tasks.named("preBuild") { dependsOn(releaseLicenses) }
 tasks.withType<Test>().configureEach {
     for ((key, value) in System.getProperties()) {
         val name = key.toString()

@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                                 color = MaterialTheme.colorScheme.primary)
-                            if (model.loginScreen) Login(model, guide) else key(model.account, model.demoAccount) { Plan(model, guide, layout) }
+                            if (model.loginScreen) Login(model, guide) else key(model.account, model.demoAccount, model.demoReset) { Plan(model, guide, layout) }
                         }
                     }
                     if (!model.student && !model.busy && !model.setup) TourOverlay(guide)

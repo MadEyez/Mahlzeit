@@ -10,7 +10,7 @@ fi
 fail() { echo "$*" >&2; exit 1; }
 commit=$(git rev-parse HEAD)
 [[ -z $(git status --porcelain) ]] || { echo "Commit or stash changes first." >&2; exit 1; }
-tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
+tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/36.0.0"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 git show "$commit:build.gradle.kts" > "$work/gradle"

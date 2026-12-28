@@ -102,7 +102,8 @@ class DemoArchiveWidgetUiTest {
     }
 
     private fun click(label: String, exact: Boolean = true, scrollDown: Boolean = false) {
-        val deadline = SystemClock.elapsedRealtime() + 10_000L
+        val deadline = SystemClock.elapsedRealtime() + 15_000L
+        var lastScroll = 0L
         while (SystemClock.elapsedRealtime() < deadline) {
             val nodes = allNodes()
             if (dismissTour(nodes)) {
@@ -115,10 +116,17 @@ class DemoArchiveWidgetUiTest {
             if (node != null) {
                 val target = generateSequence(node) { it.parent }.firstOrNull { it.isClickable && it.isEnabled }
                 if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
-            } else if (label == "Widget-Vorschau öffnen") {
-                verticalScroll(nodes, down = false)
-            } else if (scrollDown) {
-                verticalScroll(nodes, down = true)
+            } else {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastScroll >= 650L) {
+                    if (label == "Widget-Vorschau öffnen") {
+                        verticalScroll(nodes, down = false)
+                        lastScroll = now
+                    } else if (scrollDown) {
+                        verticalScroll(nodes, down = true)
+                        lastScroll = now
+                    }
+                }
             }
             SystemClock.sleep(100)
         }

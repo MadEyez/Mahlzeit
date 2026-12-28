@@ -1,8 +1,12 @@
 package org.mensaplan.app
 
 import android.app.Application
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.os.Build
 import android.os.Parcel
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
@@ -276,6 +280,51 @@ class WidgetAccountTest {
             }
         } finally {
             settings.edit().putString("appearance", previous).commit()
+        }
+    }
+
+    @Test fun realAppWidgetManagerAcceptsMultiSizeUpdatesAcrossThemes() {
+        val manager = AppWidgetManager.getInstance(app)
+        val grant = instrumentation.uiAutomation.executeShellCommand(
+            "appwidget grantbind --package ${app.packageName} --user 0"
+        )
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val date = today()
+        val next = date.plusDays(1)
+        val todayOnly = mapOf(date to WidgetDay("Lasagne", "✓ Gebucht", "lasagna", booked = true))
+        val twoDistinct = mapOf(
+            date to WidgetDay("Lasagne", "✓ Gebucht", "lasagna", booked = true),
+            next to WidgetDay("Schnitzel", "Nicht gebucht", "cutlet", booked = false)
+        )
+        val host = AppWidgetHost(app, 0x4d38)
+        val allocated = mutableListOf<Int>()
+        val previous = settings.getString("appearance", null)
+        try {
+            val providers = listOf(
+                ComponentName(app, TodayWidget::class.java) to (false to todayOnly),
+                ComponentName(app, DaysWidget::class.java) to (true to twoDistinct)
+            )
+            for ((provider, spec) in providers) {
+                val (wide, days) = spec
+                val widgetId = host.allocateAppWidgetId()
+                allocated += widgetId
+                assertTrue("Failed to bind $provider", manager.bindAppWidgetIdIfAllowed(widgetId, provider))
+                for (dark in listOf(false, true)) {
+                    settings.edit().putString("appearance", if (dark) "DARK" else "LIGHT").commit()
+                    val bitmaps = WidgetBitmaps()
+                    val views = app.buildWidgetViews(widgetId, "Mia", days, AccountAccent.PETROL, wide, bitmaps = bitmaps)
+                    // Exercises system_server AppWidgetManagerServiceImpl bitmap memory enforcement on targetSdk 37.
+                    manager.updateAppWidget(widgetId, views)
+                    val display = app.resources.displayMetrics
+                    val maxWidgetMemory = 6L * display.widthPixels * display.heightPixels
+                    assertTrue("Widget bitmap memory ${bitmaps.byteCount} >= limit $maxWidgetMemory",
+                        bitmaps.byteCount in 1 until maxWidgetMemory)
+                }
+            }
+        } finally {
+            settings.edit().putString("appearance", previous).commit()
+            allocated.forEach { host.deleteAppWidgetId(it) }
+            host.deleteHost()
         }
     }
 }

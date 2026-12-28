@@ -1,6 +1,6 @@
 # Mahlzeit für Android bauen
 
-Du benötigst JDK 17, Android SDK Platform 36 und Android SDK Build Tools 35.0.0.
+Du benötigst JDK 17, Android SDK Platform 37.0 und Android SDK Build Tools 36.0.0.
 Setze `ANDROID_HOME` auf das SDK-Verzeichnis. Führe die Befehle im Projektstamm aus.
 Der Gradle-Wrapper lädt beim ersten Aufruf Gradle und die benötigten Abhängigkeiten.
 
