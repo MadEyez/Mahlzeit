@@ -1,0 +1,53 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Android SDK einrichten
+        run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Unit-Tests, Lint, F-Droid und Debug-Build
+        run: ./gradlew --continue check lintRelease checkFdroidMetadata assembleDebug
+
+      - name: Test- und Lintberichte sichern
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: pruefberichte
+          path: |
+            build/reports/tests/
+            build/reports/lint-results-*
+          retention-days: 7
+
+      - name: Debug-APK bereitstellen
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Mahlzeit-debug
+          path: build/outputs/apk/debug/Mensaplan-debug.apk
+          if-no-files-found: error
+          retention-days: 7

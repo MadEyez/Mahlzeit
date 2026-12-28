@@ -19,6 +19,25 @@ dass nur dieser Emulator verbunden ist. Dann die Tests ausführen.
 ./gradlew connectedDebugAndroidTest
 ```
 
+## GitHub Actions
+
+[Android CI](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
+führt bei jedem Push auf `main` und bei Pull Requests mit JDK 17 folgende Aufgaben aus.
+
+```sh
+./gradlew --continue check lintRelease checkFdroidMetadata assembleDebug
+```
+
+Der Lauf stellt Test- und Lintberichte sowie bei Erfolg die Debug-APK sieben Tage
+lang bereit. Die CI benötigt keinen Release-Schlüssel.
+
+`--publish` prüft vor dem Build und vor der Veröffentlichung den neuesten
+Push-Lauf von `ci.yml` für den konkreten Commit auf `main`. Nur ein erfolgreicher
+Abschluss erlaubt die Veröffentlichung. Bei laufender CI den Abschluss abwarten,
+bei Fehlern die Berichte prüfen und nach erfolgreichem Lauf erneut starten.
+Die GitHub CLI benötigt Lesezugriff auf Actions. Lokale Builds und `--sign`
+bleiben unabhängig von GitHub Actions.
+
 ## Reproduzierbaren Build prüfen
 
 Unter Linux im sauberen Git-Arbeitsverzeichnis den gewünschten Commit auschecken

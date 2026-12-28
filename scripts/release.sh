@@ -20,12 +20,22 @@ code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$work/gradle")
 repo=MadEyez/mensaplan-android
 remote="https://github.com/$repo.git"
 tag="v$version"
+check_ci() {
+    local result
+    result=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$commit&per_page=1" \
+        --jq '.workflow_runs[0] | .conclusion // .status // "missing"') ||
+        fail "Cannot read Android CI. Check GitHub Actions access."
+    [[ $result == success ]] ||
+        fail "Android CI for $commit: $result. See https://github.com/$repo/actions/workflows/ci.yml"
+}
+
 check_target() {
     local refs
     refs=$(git ls-remote --refs "$remote" refs/heads/main "refs/tags/$tag")
     [[ $refs != *"refs/tags/$tag"* ]] || fail "$tag already exists on GitHub."
     [[ $refs == "$commit"$'\trefs/heads/main' ]] || fail "HEAD must match GitHub main."
     ! git show-ref --verify --quiet "refs/tags/$tag" || fail "$tag already exists locally."
+    check_ci
 }
 
 if [[ $mode == --publish ]]; then

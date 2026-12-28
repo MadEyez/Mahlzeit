@@ -1,5 +1,7 @@
 # Mahlzeit
 
+[![Android CI](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
+
 **Wochenplan, Bestellungen und Guthaben für meinIBS auf Android** (ab Android 8.0). Unabhängiger Open-Source-Client — verbindet sich direkt über HTTPS mit meinIBS, ohne eigenen Server, Werbung oder Tracker.
 
 [Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
