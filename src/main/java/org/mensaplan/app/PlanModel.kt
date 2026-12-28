@@ -231,7 +231,8 @@ class PlanModel internal constructor(
         }
     }
 
-    private class ActivePlan(val store: PlanStore, index: PlanStore.Index, val accent: AccountAccent) {
+    private class ActivePlan(val store: PlanStore, index: PlanStore.Index, accent: AccountAccent) {
+        var accent by mutableStateOf(accent)
         var dates by mutableStateOf(index.dates)
         val preferences = index.preferences
         @Volatile var closed = false
@@ -351,6 +352,14 @@ class PlanModel internal constructor(
 
     // Only the PIN-protected account sheet can change a student account's alias.
     internal fun saveAlias(value: String) = savePreference("alias", value)
+
+    internal fun chooseAccent(value: AccountAccent) {
+        val selected = plan ?: return
+        if (student || selected.closed || selected.store.id == "demo" || selected.accent == value) return
+        context.saveAccent(selected.store.id, value)
+        selected.accent = value
+        context.refreshWidgets()
+    }
 
     fun put(key: String, value: String) {
         if (access.allowsPreference(key)) savePreference(key, value)

@@ -22,7 +22,7 @@ internal enum class Tip(val title: String, val body: String) {
     Login("Dein Zugang", "Gib hier deinen meinIBS-Benutzernamen und darunter dein Passwort ein."),
     Keep("Angemeldet bleiben", "Auf deinem eigenen Gerät kannst du die Zugangsdaten verschlüsselt speichern."),
     Demo("Erst ausprobieren", "In der Offline-Demo kannst du ohne Anmeldung durch zwei Wochen blättern und Gerichte bewerten."),
-    Account("Dein Konto", "Tippe auf den Anfangsbuchstaben, um das Kontomenü zu öffnen. Farbe und Form helfen dir, das Konto auch im Widget zu erkennen. Unter „Einstellungen“ kannst du die Essenspreise einblenden. Über den halb gefüllten Kreis oben rechts wechselst du zwischen Hell, Dunkel und Systemstandard."),
+    Account("Dein Konto", "Tippe auf den Anfangsbuchstaben, um das Kontomenü zu öffnen. Farbe und Form helfen dir, das Konto auch im Widget zu erkennen. Unter „Einstellungen“ kannst du die Kontofarbe wählen und die Essenspreise einblenden. Über den halb gefüllten Kreis oben rechts wechselst du zwischen Hell, Dunkel und Systemstandard."),
     Balance("Dein Guthaben", "Dein Guthaben steht oben beim Kontonamen. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
     Student("Schülermodus", "Unter „Zugriff und Anmeldung“ legst du die PIN fest oder änderst sie. Mit „Rechte im Schülermodus“ gibst du Buchungen, Essenspreise und Guthaben einzeln frei. Das Schloss zeigt den aktiven Modus an. Nach einem App-Wechsel ist das Kontomenü wieder gesperrt."),
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige."),

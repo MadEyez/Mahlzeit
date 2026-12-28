@@ -134,6 +134,25 @@ internal fun Accounts(
             HorizontalDivider()
             Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
             if (!vm.student) {
+                Text("Kontofarbe", style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.selectableGroup()) {
+                    for (option in AccountAccent.entries) {
+                        val selected = vm.accent == option
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected, role = Role.RadioButton) { vm.chooseAccent(option) }
+                            .padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Initial(vm.headerName, option, 36.dp)
+                            Text(when (option) {
+                                AccountAccent.DENIM -> "Denim · Kreis"
+                                AccountAccent.PETROL -> "Petrol · Abgerundetes Quadrat"
+                                AccountAccent.PLUM -> "Pflaume · Blatt"
+                            }, Modifier.weight(1f))
+                            RadioButton(selected, onClick = null)
+                        }
+                    }
+                }
                 val prices = vm.showPrices
                 Row(Modifier.fillMaxWidth().toggleable(prices, role = Role.Switch) {
                     vm.put("prices", it.toString())

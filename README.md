@@ -13,7 +13,7 @@
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design mit Petrol">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Widget-Vorschau für drei Beispielkonten in Denim, Petrol und Pflaume">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Kontomenü in Pflaume mit aktivierter Preisanzeige">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Kontomenü mit Vorschau aller drei Kontofarben und ausgewähltem Pflaumenblatt">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Bestellung vor dem Absenden mit Preis und Kennzeichen für Rind und Schwein prüfen">
 </p>
 
@@ -24,7 +24,7 @@
 - **Gerichte auf einen Blick:** Wähle aus 67 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
 - **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen gespeicherte Gerichte und den Buchungsstatus ohne Preise oder Guthaben. Je nach Größe stehen Kontokürzel, Gericht und Bild nebeneinander oder untereinander.
 - **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
-- **Mehrere Konten & Offline-Archiv:** Bis zu drei Konten lassen sich an Farbe und Form des Anfangsbuchstabens unterscheiden. Die App vergibt automatisch Denim (Kreis), Petrol (abgerundetes Quadrat) und Pflaume (Blatt). Weitere Konten teilen sich diese Kombinationen. Du kannst eigene Anzeigenamen vergeben, die Anmeldung über den Android Keystore speichern und vergangene Wochen importieren. Ab 48 Stunden warnt die App vor alten Daten.
+- **Mehrere Konten & Offline-Archiv:** Farbe und Form des Anfangsbuchstabens helfen dir, deine Konten zu unterscheiden. Die App vergibt automatisch Denim (Kreis), Petrol (abgerundetes Quadrat) und Pflaume (Blatt). Unter **Konto → Einstellungen → Kontofarbe** kannst du die Kombination pro Konto ändern. Die Widgets übernehmen die Auswahl. Mehrere Konten können dieselbe Farbe verwenden. Du kannst eigene Anzeigenamen vergeben, die Anmeldung über den Android Keystore speichern und vergangene Wochen importieren. Ab 48 Stunden warnt die App vor alten Daten.
 - **Offline-Demo & Anleitung:** Zwei erfundene Beispielwochen direkt von der Startseite ohne Anmeldung ausprobieren; eine integrierte Schritt-für-Schritt-Tour erklärt die Bedienung in der App.
 
 ## Hinweise

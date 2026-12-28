@@ -148,9 +148,17 @@ class WidgetAccountTest {
             assertEquals("Name 1", parent.headerName)
             assertEquals("Bild 1", parent.preference("icon:reis"))
             assertEquals("Gericht 1", parent.week!!.meals.single().title)
+            runBlocking(Dispatchers.Main) { parent.chooseAccent(AccountAccent.PLUM) }
+            assertEquals(AccountAccent.PLUM, parent.accent)
+            assertEquals(AccountAccent.PLUM, app.accountAccent(ids[1]))
+            assertEquals(AccountAccent.DENIM, app.accountAccent(ids[0]))
+            runBlocking(Dispatchers.Main) { parent.openWidget(101) }
+            assertEquals(AccountAccent.DENIM, parent.accent)
+            runBlocking(Dispatchers.Main) { parent.openWidget(102) }
+            assertEquals(AccountAccent.PLUM, parent.accent)
             settings.edit().putBoolean("student", true).commit()
             val student = load()
-            assertEquals(AccountAccent.PETROL, student.accent)
+            assertEquals(AccountAccent.PLUM, student.accent)
             assertNull(app.widgetAccount(101))
             assertEquals(ids[1], app.widgetAccount(102))
             runBlocking(Dispatchers.Main) { student.openWidget(101) }

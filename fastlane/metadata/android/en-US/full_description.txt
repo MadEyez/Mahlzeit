@@ -1,6 +1,6 @@
 Check what’s for lunch, review your orders and see your meinIBS balance in Mahlzeit (formerly Mensaplan). This unofficial Android app is in German. Try two weeks of sample menus in the offline demo without signing in.
 
-• Switch accounts and give each one a display name. Look for its initial in the weekly menu and widgets. The app automatically assigns a denim blue circle, a teal rounded square and a plum leaf. Additional accounts reuse these combinations.
+• Switch accounts and give each one a display name. Look for its initial in the weekly menu and widgets. The app automatically assigns a denim blue circle, a teal rounded square and a plum leaf. You can change the color and shape in account settings.
 • See meals and order status on your home screen with “Heute” (today) or “Heute und morgen” (today and tomorrow). Choose an account for each widget and tap it to open the weekly menu. Widgets use saved data and hide prices and balances. In student mode, only the active account is visible.
 • The “Heute gibt’s” card highlights today’s order and lists available alternatives. Turn off “Nur gebucht” and tap “Umbuchen” on the meal you want. A short message marks days with no meals available.
 • Choose which days of the week to show for each account. The app flags orders on hidden days and menus last fetched at least 48 hours ago.

@@ -1,0 +1,1 @@
+Unter „Konto → Einstellungen → Kontofarbe“ kannst du für jedes Konto Denim (Kreis), Petrol (abgerundetes Quadrat) oder Pflaume (Blatt) wählen. Beide Widgets übernehmen die Auswahl sofort. Deine bisherigen Farben bleiben erhalten.

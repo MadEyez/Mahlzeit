@@ -35,6 +35,11 @@ internal fun Context.accountAccent(id: String): AccountAccent {
 }
 
 @Synchronized
+internal fun Context.saveAccent(id: String, accent: AccountAccent) {
+    accents.edit { putString(id, accent.name) }
+}
+
+@Synchronized
 internal fun Context.releaseAccent(id: String?, all: Boolean) {
     accents.edit { if (all) clear() else if (id != null) remove(id) }
 }
