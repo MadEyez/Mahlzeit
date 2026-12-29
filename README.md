@@ -1,6 +1,9 @@
 # Mahlzeit
 
-[![Android CI](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/MadEyez/mensaplan-android/ci.yml?branch=main&event=push&label=Android%20CI)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/MadEyez/mensaplan-android?label=GitHub)](https://github.com/MadEyez/mensaplan-android/releases/latest)
+[![F-Droid](https://img.shields.io/f-droid/v/org.mensaplan.app?label=F-Droid)](https://f-droid.org/packages/org.mensaplan.app/)
+[![Lizenz](https://img.shields.io/github/license/MadEyez/mensaplan-android?label=Lizenz)](LICENSE)
 
 **Wochenplan, Bestellungen und Guthaben für meinIBS auf Android** (ab Android 8.0). Mahlzeit ist eine inoffizielle Open-Source-App. Sie wird unabhängig vom Betreiber von meinIBS entwickelt und verbindet sich direkt über HTTPS mit dem Portal. Es gibt keinen eigenen Server, keine Werbung und keine Tracker.
 
