@@ -1,3 +1,5 @@
+<!-- This translucent divider is embedded between widget cells and has no window background. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:ignore="Overdraw"
     android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginHorizontal="12dp"
     android:layout_marginVertical="6dp" android:background="#447D95AC" />

@@ -39,6 +39,23 @@ class WidgetAccountTest {
         return model
     }
 
+    @Test fun launcherPreviewsShowTitleAndDayLabels() {
+        instrumentation.runOnMainSync {
+            for (layout in listOf(R.layout.preview_today, R.layout.preview_days)) {
+                val preview = RemoteViews(app.packageName, layout).apply(app, FrameLayout(app))
+                assertEquals(app.getString(R.string.app_name), preview.findViewById<TextView>(R.id.widget_name).text)
+                val days = preview.findViewById<ViewGroup>(R.id.widget_days)
+                fun hasLabel(text: String): Boolean {
+                    val matches = arrayListOf<View>()
+                    days.findViewsWithText(matches, text, View.FIND_VIEWS_WITH_TEXT)
+                    return matches.isNotEmpty()
+                }
+                assertTrue(hasLabel(app.getString(R.string.preview_meal)))
+                assertEquals(layout == R.layout.preview_days, hasLabel(app.getString(R.string.preview_tomorrow)))
+            }
+        }
+    }
+
     @Test fun bothWidgetSizesRenderUnknownAndRetainedOrdersAcrossThemes() {
         val date = monday(today())
         val next = date.plusDays(1)

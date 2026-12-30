@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:icon="@mipmap/launcher"
+        android:icon="@mipmap/ic_launcher"
         android:dataExtractionRules="@xml/backup_rules"
         android:usesCleartextTraffic="false"
         android:allowBackup="false"

@@ -3,6 +3,7 @@ package org.mensaplan.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
 import java.io.File
@@ -20,6 +21,11 @@ class StoreIconTest {
             }
             check((12..52 step 4).any { x -> Color.alpha(image.getPixel(x, 32)) > 128 }) { name }
         }
+    }
+
+    @Test fun launcherIconLoadsAsAdaptiveIcon() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.getDrawable(context.applicationInfo.icon) is AdaptiveIconDrawable)
     }
 
     @Test fun renderLauncherPreview() {

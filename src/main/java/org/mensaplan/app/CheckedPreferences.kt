@@ -1,9 +1,11 @@
 package org.mensaplan.app
 
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import androidx.annotation.WorkerThread
 
 // The KTX edit helper does not return the result of commit().
+@SuppressLint("UseKtx")
 @WorkerThread
 internal fun SharedPreferences.commitResult(change: SharedPreferences.Editor.() -> Unit): Boolean {
     try {

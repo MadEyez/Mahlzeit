@@ -1,4 +1,6 @@
+<!-- Older launchers use minWidth/minHeight. Reconfiguration (28), grid size and preview (31) are optional. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31"
     android:minWidth="110dp" android:minHeight="110dp"
     android:targetCellWidth="2" android:targetCellHeight="2"
     android:minResizeHeight="58dp" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
