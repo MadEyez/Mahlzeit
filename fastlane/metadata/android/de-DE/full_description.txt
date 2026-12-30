@@ -19,4 +19,4 @@ Mahlzeit entstand anhand einer Mensa. Bei regionalen Gerichtsnamen können Bilde
 
 Für aktuelle Pläne und verbindliche Änderungen brauchst du ein eigenes meinIBS-Konto und Internet. Der Funktionsumfang hängt von deiner Einrichtung ab.
 
-Die App verbindet sich direkt mit meinIBS. Es gibt keine Werbung und keine Analysedienste. Wenn du „Angemeldet bleiben“ aktivierst, speichert die App die Zugangsdaten verschlüsselt auf deinem Gerät. Abmelden entfernt diese Zugangsdaten.
+Mahlzeit verbindet sich direkt mit meinIBS, ohne Werbung oder Analyse. „Angemeldet bleiben“ speichert deine Zugangsdaten verschlüsselt auf dem Gerät und ermöglicht die automatische Anmeldung beim Start. Abmelden entfernt die Zugangsdaten.

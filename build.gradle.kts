@@ -80,6 +80,7 @@ androidComponents {
             rootFiles.from(
                 layout.projectDirectory.file("LICENSE"),
                 layout.projectDirectory.file("NOTICE.md"),
+                layout.projectDirectory.file("PRIVACY.md"),
                 layout.projectDirectory.file("DEPENDENCIES.txt")
             )
             licensesDir.set(layout.projectDirectory.dir("LICENSES"))

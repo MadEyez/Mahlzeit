@@ -20,7 +20,7 @@ import java.time.LocalDate
 
 internal enum class Tip(val title: String, val body: String) {
     Login("Dein Zugang", "Gib hier deinen meinIBS-Benutzernamen und darunter dein Passwort ein."),
-    Keep("Angemeldet bleiben", "Auf deinem eigenen Gerät kannst du die Zugangsdaten verschlüsselt speichern."),
+    Keep("Angemeldet bleiben", "Speichere deine Zugangsdaten nur auf deinem eigenen Gerät. Mahlzeit kann dich dann schon beim Start automatisch bei meinIBS anmelden."),
     Demo("Erst ausprobieren", "Teste Mahlzeit offline und kostenlos. Beim Beenden werden die Beispieldaten, die Demo-PIN und das Demo-Design zurückgesetzt."),
     DemoAccounts("Mia und Ben", "Tippe auf einen Namen, um das Demokonto zu wechseln. Jedes Konto hat eigene Preise, Buchungen, Favoriten und Filter. Das Beispielguthaben ändert sich erst beim Bestätigen. Beim Beenden werden beide Demokonten zurückgesetzt."),
     DemoStudent("Schülermodus ausprobieren", "Tippe auf „Schülermodus“, um eine temporäre Demo-PIN festzulegen und Rechte wie „Nur Umbuchen“, Preise oder Guthaben zu testen. Echte Konten und Geräte-PIN bleiben unverändert."),

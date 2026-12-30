@@ -1,42 +1,62 @@
-# Datenschutz in Mahlzeit
+# Datenschutzerklärung für Mahlzeit
 
-Mahlzeit ist eine unabhängige, inoffizielle App für meinIBS.
+Mahlzeit ist eine unabhängige, inoffizielle App für meinIBS. Bitte sende keine Zugangsdaten oder persönlichen Angaben aus dem Portal.
+
+Mahlzeit bietet keine Kontoerstellung an. Für die Verwaltung oder Löschung deines externen Kontos wende dich an deine Einrichtung oder den Portalbetreiber. Der Entwickler der App betreibt keinen eigenen Kontoserver.
 
 ## Offline-Demo
 
-Die Demo benötigt keine Anmeldung und sendet keine Daten an meinIBS. Die Konten Mia und Ben, Beispielpläne, Buchungen, Preise, Guthaben, Archiv, Widget-Vorschau, Favoriten, Symbole, Filter, Demo-PIN, Berechtigungen und das in der Demo gewählte Design bleiben im Arbeitsspeicher. Zurücksetzen oder Beenden verwirft diese Änderungen. Die App merkt sich lokal, welche Anleitungen du geschlossen hast, auch die der Demo.
+Die Demo benötigt keine Anmeldung und sendet keine Daten an meinIBS. Mia und Ben sind erfundene Beispiele. Ihre Pläne, Buchungen, Preise, Guthaben und Archive sowie die Widget-Vorschau, Favoriten, Symbole, Filter, Demo-PIN, Berechtigungen und das Demo-Design bleiben im Arbeitsspeicher. Zurücksetzen oder Beenden verwirft diese Änderungen. Die App merkt sich lokal, welche Anleitungen du geschlossen hast, auch die der Demo.
 
-Der simulierte Archivimport ergänzt nur das gewählte Demokonto. Die Demo ändert weder den echten Schülermodus noch echte Konten oder Widgets. Sie registriert kein Widget-Konto. Ein aktiver Schülermodus auf dem Gerät beschränkt auch die Demo.
+Der simulierte Archivimport ergänzt nur das gewählte Demokonto. Die Demo ändert weder den echten Schülermodus noch echte Konten oder Widgets. Ein aktiver Schülermodus in dieser Installation beschränkt auch die Demo.
 
-## Datenübertragung
+## Was an meinIBS geht
 
-Im Echtbetrieb kommuniziert die App über HTTPS direkt mit meinIBS. Zur Anmeldung sendet sie den eingegebenen Benutzernamen und das Passwort. Danach verwendet sie ein Sitzungstoken. Beim Abruf übermittelt sie die Kalenderwoche, bei einer bestätigten Änderung das Datum und die gewählte Menülinie. Der Dienst verarbeitet diese Anfragen nach seinen eigenen Bedingungen.
+Zur Anmeldung sendet Mahlzeit deinen Benutzernamen und dein Passwort über eine verschlüsselte HTTPS-Verbindung direkt an meinIBS (meinibs.de). Wie bei jedem Internetzugriff sieht der Dienst auch die IP-Adresse der Verbindung. Die App ermittelt daraus keinen Standort.
 
-Es gibt keinen eigenen Vermittlungsserver, keine Werbung, keine Analyse- oder Absturzmeldedienste und keine Kontakt- oder Standortabfragen.
+Danach weist sich die App mit einem Sitzungstoken aus. Zum Laden von Plänen und beim Archivimport fragt sie Jahr und Kalenderwoche ab. Wenn du eine Bestellung, Umbuchung oder Stornierung bestätigst, sendet sie die Aktion, das Datum und die Menülinie. Sie prüft den Plan vor und nach der Änderung. Eine Bestellung kann Geld kosten. Die App wiederholt Bestellaktionen nicht automatisch.
 
-## Auf dem Gerät
+meinIBS liefert unter anderem den Vornamen, Menüs, Preise, Hinweise, Bestellstatus und Guthaben. Mahlzeit zeigt dir diese Daten an. Du kannst in der App kein Geld aufladen oder überweisen. Die App sendet keine Guthabenbeträge oder Zahlungsdaten an meinIBS. Für die Verarbeitung und Aufbewahrung im Portal gelten die Bedingungen deiner Einrichtung und von meinIBS.
 
-Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzeit, Importfortschritt, Filter einschließlich der gewählten Wochentage, lokale Anzeigenamen, Bewertungen und Symbole werden pro Anmeldekennung im privaten App-Speicher abgelegt. Die Zuordnung erfolgt über einen Hash der Kennung. Diese lokalen Einstellungen und Pläne sind nicht zusätzlich von der App verschlüsselt. Der zuletzt gespeicherte Plan kann auch nach Prozessende offline sichtbar sein.
+Mahlzeit nutzt keinen Vermittlungsserver, verkauft keine Daten und enthält keine Werbung, Analyse- oder Absturzmeldedienste. Sie greift weder auf Kontakte noch auf den Standort zu.
 
-Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur wenn du „Angemeldet bleiben“ aktivierst, speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. So kann die App die Sitzung beim Laden von Daten erneuern. Bestellaktionen werden nicht automatisch wiederholt. App-Daten sind von Android-Backups ausgeschlossen.
+## Was auf deinem Gerät bleibt
 
-Bei vorübergehenden Störungen bleiben die gespeicherten Zugangsdaten erhalten. Lehnt meinIBS die gespeicherten Zugangsdaten bei der Anmeldung ausdrücklich ab, entfernt die App sie für dieses Konto. Bei unvollständigen Antworten speichert die App im Wochenplan auch den bisherigen Abrufzeitpunkt übernommener Tage und kennzeichnet ungeklärte Änderungen.
+Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur mit „Angemeldet bleiben“ speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. Beim Laden von Plänen kann die App die Zugangsdaten erneut an meinIBS senden, auch beim App-Start oder Kontowechsel. Aktiviere das nur auf deinem eigenen Gerät.
 
-Für die Kontoauswahl der Widgets speichert die App lokale Kontokennungen als Hash und die Zuordnung zum jeweiligen Widget. Beim Entfernen eines Widgets wird seine Zuordnung gelöscht. Wer den Startbildschirm sieht, kann den Anzeigenamen, Gerichte, Symbole und den Bestellstatus lesen. Die App übergibt die Anzeige an den Android-Launcher. Das Widget selbst stellt keine Verbindung zu meinIBS her. Es zeigt keine Preise, Guthaben oder freien Portalhinweise. Im Schülermodus bleiben andere Konten ausgeblendet.
+Bei vorübergehenden Störungen bleiben die gespeicherten Zugangsdaten erhalten. Lehnt meinIBS die automatische Anmeldung wegen ungültiger Zugangsdaten ab, entfernt die App sie für dieses Konto.
+
+Mahlzeit speichert Wochenpläne mit Menüangaben, Hinweisen, Preisen, Guthaben, Bestellstatus und Abrufzeit im privaten App-Speicher. Das gilt auch ohne „Angemeldet bleiben“. Bei unvollständigen Antworten behält sie für übernommene Tage die bisherige Abrufzeit und kennzeichnet ungeklärte Änderungen. Der zuletzt gespeicherte Plan kann nach dem Schließen offline sichtbar bleiben.
+
+Auch Importfortschritt, Wochentage, Filter, lokale Anzeigenamen, Bewertungen, Symbole und Preisansicht werden pro Konto gespeichert. Dafür verwendet die App einen Hashwert der Anmeldekennung. Diese Einstellungen und Pläne sind von der App nicht zusätzlich verschlüsselt. Sie bleiben ohne feste Frist gespeichert, bis sie ersetzt oder gelöscht werden. Die App schließt ihre Einstellungen und Pläne von Android-Backups aus.
+
+Hell, Dunkel oder Systemstandard gelten für alle Konten einer Installation. Die App speichert die Farbe und Form pro Konto und gibt die Kombination beim Abmelden wieder frei.
+
+## Widgets auf dem Startbildschirm
+
+Wenn du ein Widget einrichtest, übergibt Mahlzeit deiner Startbildschirm-App (Launcher) auch bei Aktualisierungen die Anzeige mit Gerichten, Symbolen und Bestellstatus. Dazu kommt dein selbst gewählter Anzeigename, sonst der App-Name oder bei mehreren Konten ein Kürzel aus dem Hashwert. Wer den Startbildschirm sieht, kann diese Angaben lesen.
+
+Das Widget zeigt keine Preise, Guthaben oder freien Portalhinweise. Im Schülermodus bleiben andere Konten ausgeblendet. Das Widget selbst liest nur gespeicherte Daten. Wenn du es antippst, kann die geöffnete App den Plan von meinIBS laden.
+
+Mahlzeit speichert die Zuordnung zwischen Widget und Kontohash lokal. Beim Abmelden wird das Konto für Widgets inaktiv. Die Zuordnung kann bei erneuter Anmeldung wieder greifen. Entferne das Widget oder ordne es neu zu, um die bisherige Zuordnung zu löschen.
 
 Für ein Beispielwidget speichert die App nur die Auswahl Mia oder Ben zur Widget-ID. Es zeigt feste Beispieldaten, auch nach dem Ende der Demo. Änderungen aus der laufenden Demo werden nicht übernommen.
 
-Außerhalb der Demo gilt die Auswahl von Hell, Dunkel oder Systemstandard für alle Konten auf dem Gerät. Die App speichert die automatisch zugewiesene oder selbst gewählte Farbe und Form lokal unter dem Hash der Kontokennung. Beim Abmelden gibt sie die Kombination wieder frei.
+## Kinder und Schülermodus
 
-Wenn der Schülermodus aktiv ist, sperrt sich das Kontomenü beim Verlassen der App wieder. Die App speichert die Anzahl falscher PIN-Eingaben und das Ende der Wartezeit sowie die Android-Startnummer lokal. Die Wartezeit läuft unabhängig von der Uhrzeit. Nach einem Geräteneustart wird die verbleibende Zeit einmal anhand der Systemzeit geschätzt und auf die jeweilige Sperrdauer begrenzt. Eine richtige PIN setzt beides zurück. Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN, Modus und lokale Freigaben bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Die Freigaben gelten für alle Konten auf dem Gerät und bleiben bei einer PIN-Änderung erhalten. Die Preisansicht im Elternmodus wird pro Konto gespeichert. Angezeigt werden nur die von meinIBS für das jeweilige Gericht gelieferten Preise. Im Schülermodus sind Essenspreise und Guthaben zunächst verborgen und lassen sich unabhängig voneinander freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Wochenplan.
+Richte die App mit deinem Kind ein. Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten nutzen. Ohne Schülermodus sind verbindliche Änderungen möglich. Im Schülermodus sind Neubestellungen, Umbuchungen und Stornos zunächst gesperrt. Du kannst sie einzeln erlauben. Anfangs sind Favoriten, Symbole und Erscheinungsbild freigegeben.
 
-Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und im Rahmen der freigegebenen Rechte oder bei ausgeschaltetem Schülermodus verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
+Preise und Guthaben sind im Schülermodus zunächst verborgen und lassen sich getrennt freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Plan. Die App zeigt nur Preise an, die meinIBS für das jeweilige Gericht liefert.
+
+Die fünfstellige PIN schützt das Kontomenü. Beim Verlassen der App sperrt es sich im Schülermodus wieder. Die App verschlüsselt die PIN separat mit AES-GCM und einem Schlüssel im Android Keystore. PIN, Modus und Freigaben bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Die Freigaben gelten für alle Konten dieser Installation und bleiben bei einer PIN-Änderung erhalten.
+
+Bei falschen PIN-Eingaben speichert die App die Anzahl der Fehlversuche, das Ende der Wartezeit und die Android-Startnummer lokal. Die Wartezeit läuft unabhängig von der Uhrzeit. Nach einem Neustart schätzt die App die Restzeit einmal anhand der Systemzeit und begrenzt sie auf die jeweilige Sperrdauer. Eine richtige PIN setzt Fehlversuche und Wartezeit zurück.
 
 ## Löschen
 
 - „Automatische Anmeldung deaktivieren“ entfernt die gespeicherten Zugangsdaten des Kontos. Die aktuelle Sitzung bleibt aktiv.
-- „Aktives Konto abmelden“ beendet die Sitzung und entfernt die gespeicherten Anmeldedaten. Die zusätzliche Löschoption entfernt auch den lokalen Plan, das Archiv und die Einstellungen dieses Kontos.
-- „Alle Konten abmelden“ beendet alle Sitzungen und entfernt die gespeicherten Anmeldedaten. Lokale Archive bleiben erhalten.
-- Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher von Mahlzeit löschen.
+- „Aktives Konto abmelden“ beendet die lokale Sitzung und entfernt die gespeicherten Anmeldedaten. Wähle zusätzlich „Auch Pläne und Bewertungen dieses Kontos löschen“, um Plan, Archiv und lokale Kontoeinstellungen zu entfernen.
+- „Alle Konten abmelden“ beendet alle lokalen Sitzungen und entfernt die gespeicherten Anmeldedaten. Lokale Archive bleiben erhalten.
+- Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher der jeweiligen Installation löschen, auch PIN und Widget-Zuordnungen.
 
 Keine dieser Aktionen storniert eine Bestellung oder löscht Daten beim Portal. Teile bei Fehlermeldungen keine Anmeldedaten, Portalantworten oder Screenshots mit persönlichen Angaben.

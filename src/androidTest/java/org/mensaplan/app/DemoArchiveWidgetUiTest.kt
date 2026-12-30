@@ -162,6 +162,39 @@ class DemoArchiveWidgetUiTest {
         error("Expected ${values.size} editable PIN fields")
     }
 
+    @Test fun privacyPolicyIsAccessibleBeforeLogin() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            click("Datenschutz", scrollDown = true)
+            waitForText { it == "Datenschutzerklärung für Mahlzeit" }
+            waitForText { it.contains("unabhängige, inoffizielle App für meinIBS") }
+            // Large fonts require more pages. Read the dialog's current accessibility
+            // tree after scrolling, even if Android cached the preceding page.
+            val deadline = SystemClock.elapsedRealtime() + 30_000L
+            while (true) {
+                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                val window = ui.rootInActiveWindow?.windowId
+                val dialog = allNodes().filter { it.windowId == window }
+                if (dialog.any { it.isVisibleToUser && labelsOf(it).any { text -> text.contains("Keine dieser Aktionen") } }) break
+                check(SystemClock.elapsedRealtime() < deadline) { "End of privacy policy not reachable" }
+                verticalScroll(dialog, down = true)
+                SystemClock.sleep(350)
+            }
+            click("Schließen")
+            waitUntilGone("Datenschutzerklärung für Mahlzeit")
+        }
+    }
+
+    @Test fun privacyPolicyIsAccessibleFromTheWeeklyMenu() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            click("Offline-Demo ansehen", scrollDown = true)
+            waitForText { it.contains("Guthaben 24,50") }
+            click("Datenschutz", scrollDown = true)
+            waitForText { it == "Datenschutzerklärung für Mahlzeit" }
+            click("Schließen")
+            waitUntilGone("Datenschutzerklärung für Mahlzeit")
+        }
+    }
+
     @Test fun demoImportAddsReadOnlyWeeksToOneAccount() {
         ActivityScenario.launch(MainActivity::class.java).use {
             click("Offline-Demo ansehen", scrollDown = true)

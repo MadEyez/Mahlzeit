@@ -173,7 +173,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Login(vm: PlanModel, guide: Tour) {
-    var privacy by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf("") }
     var keep by remember { mutableStateOf(false) }
     var pass by remember { mutableStateOf("") }
@@ -192,7 +191,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("Mahlzeit ist ein unabhängiges Open-Source-Projekt ohne Verbindung zum Betreiber. Du meldest dich direkt bei meinIBS an.",
+        Text("Mahlzeit ist ein unabhängiges Open-Source-Projekt. Zur Anmeldung sendet die App Benutzername und Passwort direkt an meinIBS. Pläne mit Bestellungen und Guthaben bleiben auf diesem Gerät gespeichert.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (vm.users.isEmpty()) FilledTonalButton(
@@ -210,7 +209,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
             Checkbox(keep, { keep = it }, enabled = !vm.busy)
             Text("Angemeldet bleiben")
         }
-        if (keep) Text("Benutzername und Passwort werden verschlüsselt auf diesem Gerät gespeichert. Nur auf deinem eigenen Gerät aktivieren.",
+        if (keep) Text("Mahlzeit speichert deine Zugangsdaten verschlüsselt und sendet sie bei Bedarf erneut an meinIBS, auch beim App-Start. Nur auf deinem eigenen Gerät aktivieren.",
             style = MaterialTheme.typography.bodySmall)
         Button({ vm.login(user, pass, keep); pass = "" }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
             enabled = user.isNotBlank() && pass.isNotEmpty() && !vm.busy) { Text("Bei meinIBS anmelden") }
@@ -219,21 +218,42 @@ private fun Login(vm: PlanModel, guide: Tour) {
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (!vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
-            TextButton({ privacy = true }) { Text("Datenschutz") }
+            PrivacyButton()
             Text(BuildConfig.VERSION_NAME, Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (privacy) AlertDialog(onDismissRequest = { privacy = false },
-            title = { Text("Datenschutz") },
-            text = { Text(
-                "In der Offline-Demo wird nichts an meinIBS gesendet. Die Beispieldaten, die Demo-PIN, die Rechte und das Demo-Design bleiben bis zum Zurücksetzen oder Beenden im Arbeitsspeicher. Echte Konten, Schülermodus und Widgets bleiben unverändert. Die App merkt sich, welche Anleitungen du geschlossen hast.\n\n" +
-                "Bei der Anmeldung gehen Benutzername und Passwort direkt über HTTPS an meinIBS. Für Abrufe und bestätigte Buchungen verwendet die App eine Sitzungskennung. Es gibt keine Werbe- oder Analysedienste.\n\n" +
-                "Mit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore. Abmelden entfernt diese Zugangsdaten. Die verschlüsselte PIN und die Freigaben für den Schülermodus bleiben auf dem Gerät und gelten für alle Konten.\n\n" +
-                "Pläne mit Preisen, Guthaben und Einstellungen liegen im privaten App-Speicher. Der letzte Plan kann offline sichtbar bleiben. Widgets zeigen Namen, Gerichte und Buchungsstatus auf dem Startbildschirm. Zum Löschen lokaler Pläne beim Abmelden des Kontos die Löschoption wählen. Die Daten bei meinIBS bleiben erhalten.",
-                Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton({ privacy = false }) { Text("Schließen") } })
-
     }
+}
+
+@Composable
+private fun PrivacyButton() {
+    var open by remember { mutableStateOf(false) }
+    TextButton({ open = true }) { Text("Datenschutz") }
+    if (open) PrivacyDialog { open = false }
+}
+
+@Composable
+private fun PrivacyDialog(onClose: () -> Unit) {
+    val assets = LocalContext.current.assets
+    val lines = remember(assets) {
+        assets.open("PRIVACY.md").bufferedReader().use { it.readLines() }.filter { it.isNotBlank() }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(lines.first().removePrefix("# ")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (line in lines.drop(1)) {
+                    when {
+                        line.startsWith("## ") -> Text(line.drop(3), style = MaterialTheme.typography.titleMedium)
+                        line.startsWith("- ") -> Text("• " + line.drop(2))
+                        else -> Text(line)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Schließen") } }
+    )
 }
 
 internal fun LocalDate.label(pattern: String) = format(DateTimeFormatter.ofPattern(pattern, Locale.GERMANY))
@@ -560,8 +580,11 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         }
                     }
                 }
-                if (vm.sample && !vm.student) item {
-                    TextButton({ guide.move(0) }) { Text("Anleitung") }
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (vm.sample && !vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
+                        PrivacyButton()
+                    }
                 }
                 item { Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
                     style = MaterialTheme.typography.bodySmall) }

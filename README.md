@@ -200,6 +200,7 @@ Die folgenden Funktionen gehören zum Entwicklungsstand und können in veröffen
 
 - **Demo-Archiv** – Über **Archiv → Import testen** kannst du pro Konto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
 - **Beispielwidgets** – Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du unter **Widgets → Mahlzeit** für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach einer Anmeldung kannst du ein eigenes Konto zuordnen oder das Widget entfernen.
+- **Datenschutz** – Der vollständige Text ist vor der Anmeldung und am Ende des Wochenplans über **Datenschutz** erreichbar.
 
 </details>
 

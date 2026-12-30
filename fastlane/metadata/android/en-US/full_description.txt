@@ -16,4 +16,4 @@ Check what’s for lunch, review your orders and see your meinIBS balance in Mah
 
 Mahlzeit was developed using menus from one canteen. Regional dish names may lead to incorrect pictures. Codes for fish, meat or vegetarian meals may differ between canteens. Always check the original ingredient and allergen information in meinIBS.
 
-Live menus and orders require a meinIBS account and an internet connection. Available features depend on your institution. The app connects directly to meinIBS. There are no ads or analytics. If you choose to stay signed in, the app encrypts your credentials on this device. Signing out removes them.
+Live menus and orders require a meinIBS account and an internet connection. Available features depend on your institution. The app connects directly to meinIBS. There are no ads or analytics. If you choose to stay signed in, the app encrypts your credentials on this device. The app can then sign you in to meinIBS automatically when it starts. Signing out removes your saved credentials.
