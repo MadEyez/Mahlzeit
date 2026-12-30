@@ -1,50 +1,199 @@
-# Mahlzeit
+<p align="center">
+  <img src="docs/readme/mahlzeit.png" width="100%" alt="Mahlzeit! – Dein Schulessen mit meinIBS. Kostenlos für Android. Beispiel für den Wochenplan mit gebuchter Gemüse-Lasagne.">
+</p>
+
+<h1 align="center">Mahlzeit für Android</h1>
+
+<p align="center">
+  <strong>Ab Android 8.0 · Kostenlos · Werbefrei · Open Source</strong><br>
+  Wochenplan ansehen, Schulessen bestellen und das Guthaben für jedes Kind im Blick behalten.
+</p>
+
+<p align="center">
+  <a href="https://f-droid.org/de/packages/org.mensaplan.app/"><img src="docs/readme/f-droid.svg" width="248" alt="Mahlzeit auf F-Droid öffnen"></a>
+  <a href="https://github.com/MadEyez/mensaplan-android/releases/latest"><img src="docs/readme/github.svg" width="248" alt="Neueste Version mit APK auf GitHub öffnen"></a>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#offline-demo">Offline-Demo</a> ·
+  <a href="#ansichten">Ansichten</a> ·
+  <a href="#hilfe">Hilfe</a> ·
+  <a href="#teilen">Teilen</a> ·
+  <a href="PRIVACY.md">Datenschutz</a>
+</p>
+
+Mahlzeit ist eine **unabhängige, inoffizielle App** für Schulen, die meinIBS nutzen. Für echte Bestellungen brauchst du den Zugang deiner Einrichtung. Die App verbindet sich direkt über HTTPS mit meinIBS. Es gibt keinen eigenen Kontoserver und keine Tracker.
+
+## Installation
+
+**F-Droid** ist ein freier App-Store, der dich über Updates informiert. Du brauchst kein Google-Konto. Auf **GitHub** findest du die signierte APK unter „Assets“ bei der neuesten Veröffentlichung. Beide Wege funktionieren ohne Play Store.
+
+<details>
+<summary><strong>Über F-Droid installieren</strong> · Schritt für Schritt</summary>
+
+1. Öffne [f-droid.org](https://f-droid.org/de/) auf deinem Android-Handy und wähle **F-Droid herunterladen**. Wenn du F-Droid schon hast, gehe direkt zu Schritt 3.
+2. Öffne die Datei. Erlaube dem Browser bei Bedarf die Installation aus dieser Quelle. Installiere F-Droid und entziehe dem Browser danach die Freigabe wieder.
+3. Starte F-Droid und warte, bis der Katalog geladen ist. Suche nach **Mahlzeit** für meinIBS oder öffne den [Eintrag von Mahlzeit](https://f-droid.org/de/packages/org.mensaplan.app/).
+4. Tippe in F-Droid auf **Installieren**. Falls Android nachfragt, erlaube F-Droid, Apps zu installieren. Dafür braucht F-Droid eine eigene Freigabe.
+
+F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen musst du sie bestätigen. Neue Versionen erscheinen manchmal später als auf GitHub.
+
+</details>
+
+<details>
+<summary><strong>APK von GitHub installieren</strong> · Ohne weiteren App-Store</summary>
+
+1. Öffne die [neueste Veröffentlichung](https://github.com/MadEyez/mensaplan-android/releases/latest). Tippe unter **Assets** auf die Datei mit der Endung `.apk`. Der Dateiname beginnt mit `Mensaplan-`, weil die App früher Mensaplan hieß.
+2. Öffne die heruntergeladene Datei. Wenn Android nachfragt, erlaube dem Browser oder der Dateien-App die Installation aus dieser Quelle.
+3. Bestätige **Installieren** und entziehe der verwendeten App anschließend die Freigabe wieder.
+
+In den Release-Hinweisen findest du die Änderungen und die SHA-256-Prüfsummen für APK und Signaturzertifikat.
+
+**Updates** lädst du selbst über denselben Link. Installiere die neue APK über die bisherige Version. Bei einem regulären Update bleiben Konten und Einstellungen erhalten.
+
+</details>
+
+Bei einer Sicherheitswarnung lies vor dem Installieren die [Hinweise unter Hilfe](#hilfe).
+
+## Offline-Demo
+
+Öffne Mahlzeit und tippe auf **Offline-Demo ansehen**. Ab Version 1.3.0 steht die Schaltfläche über den Anmeldefeldern. Dafür brauchst du weder ein Konto noch Internetzugang. Die Demo sendet keine Bestellungen an deine Mensa.
+
+Mit **Mia und Ben** kannst du ab Version 1.3.0 in zwei Beispielwochen kostenlos bestellen, umbuchen und stornieren. Nach der Bestätigung ändert sich das Beispielguthaben um den Preis oder die Differenz. Unter **Schülermodus** kannst du mit einer Demo-PIN etwa nur Umbuchungen erlauben. Unter **Widgets** siehst du die Änderungen in beiden Vorschauen.
+
+<details>
+<summary>Was bleibt nach der Demo gespeichert?</summary>
+
+Mia und Ben haben eigene Preise, Buchungen, Favoriten, Symbole und Filter. Die Demo-PIN und ihre Freigaben gelten nur für diese beiden Konten. Zwei frühere Wochen kannst du im Archiv nachlesen. Beim Zurücksetzen oder Beenden verwirft die Demo alle Änderungen einschließlich Demo-PIN, Rechten und Design. Die App merkt sich, welche Anleitungen du geschlossen hast.
+
+Ein bereits aktiver Schülermodus gilt auch in der Demo. Echte Konten und Widgets bleiben unverändert. Über **Zurück zum Plan** erreichst du deinen zuvor gespeicherten Offline-Plan.
+
+</details>
+
+## Ansichten
+
+Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
+
+<p align="center">
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="31%" alt="Heute-Karte mit gebuchter Gemüse-Lasagne und Preis für die Umbuchung"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="31%" alt="Widgets für mehrere Beispielkonten in drei Farben"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="31%" alt="Freigaben im Schülermodus für Umbuchungen, Preise und Guthaben"></a>
+</p>
+
+<details>
+<summary>Weitere Bilder zu Bestellungen, Konten, Filtern und Gerichtssymbolen</summary>
+
+<p align="center">
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="31%" alt="Bestellung mit Preis und Menükennzeichen vor dem Bestätigen"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="31%" alt="Kontomenü mit Farben und Formen"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="31%" alt="Nur gebuchte Gerichte im dunklen Design"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="31%" alt="Auswahl der Gerichtssymbole"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="31%" alt="Auswahl der Wochentage"></a>
+</p>
+
+</details>
+
+## Funktionen
+
+- **Wochenplan und Heute-Karte** – Wechsle die Woche per Wischgeste oder Pfeiltaste. Die Heute-Karte trägt die Kontofarbe. Wähle die Wochentage pro Konto und blende mit „Nur gebucht“ offene Gerichte aus. Der Kreispfeil aktualisiert den Plan. Daneben stehen Datum und Uhrzeit des letzten Abrufs.
+- **Bestellen, umbuchen und stornieren** – Prüfe Konto, Datum und Gericht. Erst wenn du bestätigst, wird die Änderung verbindlich. Bei aktivierter Preisanzeige erscheint der von meinIBS gelieferte Preis auf „Bestellen“ und „Umbuchen“, neben „Gebucht“ und im Bestätigungsdialog.
+- **Schülermodus mit PIN** – Lege für alle Konten dieser Installation fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei. Auch Bewertungen, Symbole und Design lassen sich steuern. Die fünfstellige PIN schützt das Kontomenü nach jedem App-Wechsel.
+- **Mehrere Kinder** – Vergib eigene Anzeigenamen. Die App kennzeichnet den Anfangsbuchstaben automatisch mit einer Farbe und Form. Unter **Konto → Einstellungen → Kontofarbe** wählst du Denim (Kreis), Petrol (abgerundetes Quadrat) oder Pflaume (Blatt). Mehrere Konten dürfen dieselbe Farbe haben. Die Widgets übernehmen die Auswahl.
+- **Widgets** – „Heute“ und „Heute und morgen“ zeigen gespeicherte Gerichte und Buchungen ohne Preise oder Guthaben. Wähle pro Widget das Konto und passe die Größe auf dem Startbildschirm an. Je nach Platz stehen Kontokürzel, Gericht und Bild neben- oder untereinander.
+- **Gerichtsbilder und Bewertungen** – Wähle aus 67 eigenen 3D-Motiven und bewerte das Essen mit Herz oder Daumen runter. Tippe unten links auf die Tierköpfe oder den Keimling, um die Menükennzeichen der Mensa zu lesen. Sie bleiben beim Bildwechsel erhalten.
+- **Offline-Archiv** – Importiere vergangene Wochen und lies sie später ohne Internet. Ab 48 Stunden warnt Mahlzeit vor veralteten Plänen.
+
+## Hilfe
+
+<details>
+<summary>Warum sieht meine App anders aus als auf den Bildern?</summary>
+
+Neue Versionen erscheinen zuerst auf GitHub. Bis F-Droid sie bereitstellt, können dort zum Beispiel einige Gerichtsbilder oder Funktionen der Demo fehlen. Welche Preise und Funktionen verfügbar sind, hängt auch von deiner Einrichtung ab.
+
+</details>
+
+<details>
+<summary><strong>Android zeigt eine Warnung. Was soll ich tun?</strong></summary>
+
+Prüfe, ob du die Datei selbst von [F-Droid](https://f-droid.org/de/) oder den [Mahlzeit-Releases auf GitHub](https://github.com/MadEyez/mensaplan-android/releases/latest) geladen hast. Wenn du unsicher bist, brich ab. **Warnt Play Protect ausdrücklich vor einer schädlichen App, brich die Installation ab und lass den Schutz eingeschaltet.** [Mehr zu Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
+
+„Aus dieser Quelle zulassen“ betrifft die Berechtigung zum Installieren. Du kannst sie für den Browser unter **Einstellungen → Apps → Spezieller App-Zugriff → Unbekannte Apps installieren** wieder ausschalten.
+
+</details>
+
+<details>
+<summary>Samsung oder Family Link blockiert die Installation</summary>
+
+**Samsung Galaxy** – Prüfe unter „Sicherheit und Datenschutz“ die [Automatische Sperre](https://www.samsung.com/de/support/mobile-devices/schutze-dein-galaxy-gerat-mit-der-neuen-automatischen-sperrfunktion/). Sie kann auch spätere Updates verhindern. Falls du die Sperre vorübergehend ausgeschaltet hast, schalte sie nach der Installation wieder ein.
+
+**Family Link** – Prüfe als Elternteil in den Geräteeinstellungen des betreuten Kontos, ob Installationen aus anderen Quellen erlaubt sind. Nimm vorübergehende Freigaben nach der Installation zurück. Richte vor der Übergabe den Schülermodus in Mahlzeit ein.
+
+</details>
+
+<details>
+<summary>Warum meldet F-Droid „Unerwünschte Merkmale“?</summary>
+
+Die [Hinweise von F-Droid](https://f-droid.org/de/docs/Anti-Features/) beziehen sich bei Mahlzeit auf die Abhängigkeit von meinIBS. Für echte Pläne und Bestellungen braucht die App genau dieses Portal. Dessen Software ist nicht quelloffen. Die Offline-Demo funktioniert ohne das Portal.
+
+</details>
+
+<details>
+<summary>Was passiert mit meinen Zugangsdaten?</summary>
+
+Benutzername und Passwort gehen direkt an meinIBS. Nur bei **Angemeldet bleiben** speichert Mahlzeit sie verschlüsselt auf dem Gerät. Der Schlüssel liegt im Android Keystore. Die App kann dich dann schon beim Start automatisch anmelden.
+
+Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst.
+
+</details>
+
+<details>
+<summary>Eine Bestellung hat den Status „unklar“. Was jetzt?</summary>
+
+Prüfe zuerst im meinIBS-Portal, ob die Änderung angekommen ist, bevor du erneut bestellst. Mahlzeit verwendet die interne Schnittstelle von meinIBS. Änderungen am Portal können die App beeinträchtigen. Welche Funktionen verfügbar sind, hängt von deiner Einrichtung ab.
+
+</details>
+
+<details>
+<summary>Wie zuverlässig sind die Bilder und Menükennzeichen?</summary>
+
+Mahlzeit entstand anhand einer einzelnen Mensa. Bei regionalen Namen kann das Bild danebenliegen. Die App erkennt bestimmte Kürzel im Menütitel für vegetarisch, Geflügel, Rind, Schwein und Fisch. Andere Mensen können dieselben Kürzel anders verwenden.
+
+**Ein fehlendes Symbol schließt keine Zutat aus.** Prüfe Zutaten und Allergene im Original bei meinIBS oder frage direkt bei deiner Mensa nach.
+
+</details>
+
+<details>
+<summary>Gibt es Mahlzeit für iPhone oder iPad?</summary>
+
+Mahlzeit gibt es nur für Android. Öffne das meinIBS-Portal deiner Einrichtung in Safari und wähle im Teilen-Menü **Zum Home-Bildschirm**.
+
+</details>
+
+## Projekt und Kontakt
+
+[MadEyez](https://github.com/MadEyez) entwickelt Mahlzeit als privates Open-Source-Projekt, damit Familien auch bei mehreren Kindern den Überblick über das Schulessen behalten. Die App ist unabhängig von meinIBS, Schulen und Caterern. Bei Fragen zu deinem Konto, der Abrechnung oder dem Essen hilft dir deine Einrichtung.
+
+Fragen zur App oder einen Fehler gefunden? [GitHub Issues öffnen](https://github.com/MadEyez/mensaplan-android/issues). Beiträge sind öffentlich. Bitte lass Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
+
+## Teilen
+
+<p align="center">
+  <a href="https://github.com/MadEyez/mensaplan-android/blob/main/README.md"><img src="docs/readme/qr.svg" width="196" alt="QR-Code zur Installationsanleitung im GitHub-Repository"></a><br>
+  <a href="https://github.com/MadEyez/mensaplan-android/blob/main/README.md"><strong>Anleitung öffnen und Link weitergeben</strong></a> ·
+  <a href="docs/readme/qr.svg">QR-Code als SVG</a>
+</p>
+
+## Entwicklung
 
 [![Android CI](https://img.shields.io/github/actions/workflow/status/MadEyez/mensaplan-android/ci.yml?branch=main&event=push&label=Android%20CI)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/MadEyez/mensaplan-android?label=GitHub)](https://github.com/MadEyez/mensaplan-android/releases/latest)
 [![F-Droid](https://img.shields.io/f-droid/v/org.mensaplan.app?label=F-Droid)](https://f-droid.org/packages/org.mensaplan.app/)
 [![Lizenz](https://img.shields.io/github/license/MadEyez/mensaplan-android?label=Lizenz)](LICENSE)
 
-**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android** (ab Android 8.0). Mahlzeit ist eine inoffizielle Open-Source-App. Sie wird unabhängig vom Betreiber von meinIBS entwickelt und verbindet sich direkt über HTTPS mit dem Portal. Es gibt keinen eigenen Server, keine Werbung und keine Tracker.
+[Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
 
-**Ohne Konto ausprobieren** – Tippe über den Anmeldefeldern auf „Offline-Demo ansehen“. Bestellungen für Mia und Ben sind simuliert und kostenlos.
-
-[Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
-
-## Ansichten (Beispieldaten)
-
-<p>
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Heute-Karte in Denim mit gebuchter Gemüse-Lasagne und Preis auf dem Umbuchen-Button">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Schülermodus mit Umbuchungen und Preisen ohne Guthaben">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Symbole für Gerichte auswählen">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design mit Petrol">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Widget-Vorschau für drei Beispielkonten in Denim, Petrol und Pflaume">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Kontomenü mit Vorschau aller drei Kontofarben und ausgewähltem Pflaumenblatt">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Bestellung vor dem Absenden mit Preis und Kennzeichen für Rind und Schwein prüfen">
-</p>
-
-## Funktionen
-
-- **Wochenplan & Heute-Karte:** Aktuelle Woche per Wischen oder Pfeilen durchblättern, mit Heute-Karte in der Kontofarbe, Wochentagsfilter pro Konto und „Nur gebucht“. Der Kreispfeil bei den Filtern lädt die Woche neu. Daneben stehen Datum und Uhrzeit des letzten Abrufs.
-- **Bestellen, umbuchen & stornieren:** Bei aktivierter Preisanzeige steht der verfügbare Preis direkt auf „Bestellen“ und „Umbuchen“ oder neben „Gebucht“. Verbindliche Änderungen erst nach ausdrücklicher Bestätigung mit Konto, Datum, Gericht und — sofern meinIBS ihn liefert — dem Essenspreis.
-- **Gerichte auf einen Blick:** Wähle aus 67 eigenen 3D-Motiven und bewerte Gerichte mit Herz oder Daumen runter. Tippe auf die Tierköpfe oder den Keimling unten links, um die Menükennzeichen deiner Mensa zu lesen (*Vegetarisch, Geflügel, Rind, Schwein, Fisch*). Die Kennzeichen bleiben bei einem Bildwechsel erhalten.
-- **Startbildschirm-Widgets:** Zwei größenveränderbare Widgets (*Heute* und *Heute und morgen*) mit eigener Kontoauswahl — zeigen gespeicherte Gerichte und den Buchungsstatus ohne Preise oder Guthaben. Je nach Größe stehen Kontokürzel, Gericht und Bild nebeneinander oder untereinander.
-- **Schülermodus mit PIN:** Fünfstellige PIN (sperrt das Kontomenü beim Verlassen der App wieder) und einzeln schaltbare Rechte für Neubestellen, Umbuchen, Stornieren, Preise, Guthaben, Bewertungen, Symbole und Design.
-- **Mehrere Konten & Offline-Archiv:** Farbe und Form des Anfangsbuchstabens helfen dir, deine Konten zu unterscheiden. Die App vergibt automatisch Denim (Kreis), Petrol (abgerundetes Quadrat) und Pflaume (Blatt). Unter **Konto → Einstellungen → Kontofarbe** kannst du die Kombination pro Konto ändern. Die Widgets übernehmen die Auswahl. Mehrere Konten können dieselbe Farbe verwenden. Du kannst eigene Anzeigenamen vergeben, die Anmeldung über den Android Keystore speichern und vergangene Wochen importieren. Ab 48 Stunden warnt die App vor alten Daten.
-- **Offline-Demo & Anleitung** – Mia und Ben haben eigene Buchungen, Preise, Guthaben, Favoriten, Symbole und Filter. Bestelle, buche um oder storniere in zwei Beispielwochen. Nach der Bestätigung ändert sich das fiktive Guthaben um den Preis oder die Differenz. Zwei Archivwochen sind nur zum Ansehen da. Beide Widget-Vorschauen laufen in der App. Die Demo legt keine echten Widgets an und verändert keine bestehenden.
-- **Schülermodus ausprobieren** – Die Demo-PIN und ihre Rechte gelten nur für Mia und Ben. Ein aktiver Schülermodus auf dem Gerät hat Vorrang. Beim Zurücksetzen oder Beenden der Demo werden auch PIN, Rechte und Demo-Design verworfen. Ein zuvor gespeicherter Offline-Plan ist über „Zurück zum Plan“ wieder erreichbar.
-
-## Hinweise
-
-- **Unabhängiger Client** – Mahlzeit verwendet die interne Schnittstelle von meinIBS. Der Funktionsumfang hängt von deiner Einrichtung ab. Änderungen am Portal können die App beeinträchtigen.
-- **Bilder und Menükennzeichen** – Mahlzeit entstand anhand einer einzelnen Mensa. Bei regionalen Gerichtsnamen kann die Bildauswahl danebenliegen. Je nach Einrichtung können Kürzel für Fisch, Fleisch oder vegetarische Gerichte anders verwendet werden. Die App wertet nur erkannte Kürzel im Menütitel als Kennzeichen aus. Ein fehlendes Symbol schließt keine Zutat aus. Prüfe Zutaten und Allergene im Original bei meinIBS und frage bei Unklarheiten deine Mensa.
-- **Lokal gespeichert:** Bewertungen, eigene Symbole, Filter und Archiv bleiben auf dem Gerät. Bei „Status unklar“ nach einer Änderung zuerst im Portal prüfen, bevor erneut gebucht wird.
-- **Umbenennung:** Mensaplan heißt jetzt **Mahlzeit**; bei regulären Updates bleiben Konten und Einstellungen erhalten.
-
-## Entwicklung
-
-Mit JDK 17/21, Android SDK Platform 37.0, Build Tools 36.0.0 und gesetztem `ANDROID_HOME`:
+Mit JDK 17/21, Android SDK Platform 37.0, Build Tools 36.0.0 und gesetztem `ANDROID_HOME` kannst du die App lokal bauen.
 
 ```sh
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug
@@ -54,7 +203,7 @@ Details zu Gerätetests und reproduzierbaren Builds stehen in [BUILD.md](BUILD.m
 
 ## Gerichtssymbole verbessern
 
-Die App wählt das Bild lokal anhand des Menütitels und zeigt im Auswahl-Dialog passende Vorschläge sowie eine Suche über alle Motive. Ein selbst gewähltes Symbol hat Vorrang und lässt sich auf Wunsch auch für ähnliche Beilagen-Varianten desselben Hauptgerichts merken. Mit „Automatisch“ aktivierst du wieder die Erkennung.
+Die App wählt das Bild lokal anhand des Menütitels und zeigt im Auswahl-Dialog passende Vorschläge sowie eine Suche über alle 67 Motive. Ein selbst gewähltes Symbol hat Vorrang und lässt sich auf Wunsch auch für ähnliche Beilagen-Varianten desselben Hauptgerichts merken. Mit „Automatisch“ aktivierst du wieder die Erkennung.
 
 Für regionale Namen gibt es [Testbeispiele](src/test/resources/regional-dishes.tsv). Ergänze pro Zeile den Symbolschlüssel aus [Dish.kt](src/main/java/org/mensaplan/app/Dish.kt), einen Tabulator und einen anonymisierten Menütitel. Prüfe bei neuen Regeln auch eine andere Beilage und einen ähnlich benannten Gegenfall. Die Beispiele laufen mit `./gradlew testDebugUnitTest`.
 

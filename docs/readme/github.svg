@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="56" viewBox="0 0 248 56" role="img" aria-label="APK auf GitHub">
+  <rect x="1" y="1" width="246" height="54" rx="27" fill="#304fad" stroke="#adc5ff" stroke-width="1.5"/>
+  <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 17v15m-6-6 6 6 6-6M34 33v5h20v-5"/>
+  </g>
+  <text x="142" y="34" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700" font-size="16">APK auf GitHub</text>
+</svg>

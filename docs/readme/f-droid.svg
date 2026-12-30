@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="56" viewBox="0 0 248 56" role="img" aria-label="Mahlzeit auf F-Droid">
+  <rect x="1" y="1" width="246" height="54" rx="27" fill="#b8f05a" stroke="#90c335" stroke-width="1.5"/>
+  <g fill="none" stroke="#17240a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 23h18l2 15H23zM30 25v-4a4 4 0 0 1 8 0v4"/>
+    <path d="m30 30 3 3 5-5"/>
+  </g>
+  <text x="140" y="34" text-anchor="middle" fill="#17240a" font-family="system-ui,sans-serif" font-weight="700" font-size="16">Mahlzeit auf F-Droid</text>
+</svg>
