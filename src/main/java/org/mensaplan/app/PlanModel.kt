@@ -111,6 +111,7 @@ class PlanModel internal constructor(
     }
 
     internal fun allowedAction(target: Meal): BookingAction? {
+        if (reconfigureWidget != null) return null
         val shown = week ?: return null
         demo?.let { return it.action(shown, target, access) }
         if (!online || !refreshed) return null
@@ -196,6 +197,7 @@ class PlanModel internal constructor(
             if (error == null && !accountAccess) {
                 confirm = null
                 icons = null
+                reconfigureWidget = null
                 deviceStudent = true
             }
             if (generation == accessGeneration) done(error)
@@ -320,7 +322,14 @@ class PlanModel internal constructor(
     var revision by mutableIntStateOf(0)
     var confirm by mutableStateOf<Meal?>(null)
     var icons by mutableStateOf<Meal?>(null)
+    internal var reconfigureWidget by mutableStateOf<Int?>(null)
+        private set
     var loginScreen by mutableStateOf(true)
+
+    internal fun dismissWidgetReconfigure(clearNotice: Boolean = false) {
+        reconfigureWidget = null
+        if (clearNotice) notice = ""
+    }
     val first get() = preference("first").ifEmpty { defaultArchiveStart(today()).toString() }
     private val current get() = monday(today())
 
@@ -365,6 +374,7 @@ class PlanModel internal constructor(
         online = false
         confirm = null
         icons = null
+        reconfigureWidget = null
         setup = false
         loginScreen = loaded.week == null
         if (settings.getString("last", null) != id) {
@@ -430,6 +440,8 @@ class PlanModel internal constructor(
     private fun runTask(block: suspend () -> Unit): Job? {
         if (busy || sample) return null
         busy = true
+        confirm = null
+        reconfigureWidget = null
         notice = ""
         return viewModelScope.launch {
             try { block() }
@@ -488,7 +500,33 @@ class PlanModel internal constructor(
     }
 
     suspend fun openWidget(id: Int) {
+        confirm = null
+        icons = null
+        reconfigureWidget = null
+        accessGeneration++
         snapshotFlow { busy }.first { !it }
+        confirm = null
+        icons = null
+        context.selectedExampleWidget(id)?.let { example ->
+            if (deviceStudent) {
+                context.refreshWidgets()
+                return
+            }
+            if (sample) {
+                if (!student) showDemo(demoPlans.getValue(example), DemoPlan.currentStart)
+                else if (example != demoAccount) notice = "Im Schülermodus bleibt das aktive Demokonto ausgewählt."
+                return
+            }
+            if (context.exampleWidget(id) != null && users.isEmpty() && plan == null) {
+                demoMode()
+                showDemo(demoPlans.getValue(example), DemoPlan.currentStart)
+                return
+            }
+            reconfigureWidget = id
+            notice = "Dieses Beispielwidget gehört zu keinem eigenen Konto. Bitte das Widget neu einrichten oder entfernen."
+            context.refreshWidgets()
+            return
+        }
         val target = context.widgetAccount(id) ?: return
         val realAccount = beforeDemo?.plan?.store?.id ?: account
         if (deviceStudent && target != realAccount) return
@@ -519,6 +557,7 @@ class PlanModel internal constructor(
         user = name
         confirm = null
         icons = null
+        reconfigureWidget = null
         online = true
         loginScreen = false
         setup = !deviceStudent && preference("configured").isEmpty()
@@ -536,6 +575,9 @@ class PlanModel internal constructor(
         online = false
         refreshed = false
         setup = false
+        reconfigureWidget = null
+        confirm = null
+        icons = null
         loginScreen = false
         startDemo()
     }
@@ -586,7 +628,8 @@ class PlanModel internal constructor(
         icons = null
         notice = ""
         demo = selected
-        week = selected.week(start)
+        // An older week may only have been imported for the other demo account.
+        week = selected.week(start) ?: selected.week(DemoPlan.currentStart)
         revision++
     }
 
@@ -609,6 +652,7 @@ class PlanModel internal constructor(
         notice = ""
         confirm = null
         icons = null
+        reconfigureWidget = null
         revision++
     }
 
@@ -631,6 +675,7 @@ class PlanModel internal constructor(
         setup = false
         confirm = null
         icons = null
+        reconfigureWidget = null
         if (erase && !withContext(PlanStore.io) { store.clear() }) {
             notice = "Pläne und Bewertungen konnten nicht gelöscht werden."
         }
@@ -684,6 +729,29 @@ class PlanModel internal constructor(
         setup = false
         put("configured", "yes")
     }
+
+    internal fun importDemoWeeks(first: LocalDate) {
+        val selected = demo ?: return
+        if (busy || student || first !in DemoPlan.importDates || first in selected.dates) return
+        busy = true
+        stop = false
+        notice = ""
+        viewModelScope.launch {
+            try {
+                val added = selected.importExamples(first, stopped = { stop }) { done, total ->
+                    progress = "Demo-Archiv · Woche $done von $total"
+                    delay(1600) // Simulate loading one week. Finish the current week when paused.
+                }
+                val status = if (stop && first !in selected.dates) "Import angehalten." else "Import abgeschlossen."
+                notice = "$status $added " + (if (added == 1) "Beispielwoche" else "Beispielwochen") + " hinzugefügt."
+            } finally {
+                progress = ""
+                stop = false
+                busy = false
+            }
+        }
+    }
+
     fun importFrom(date: LocalDate) = runTask {
         val selected = plan ?: return@runTask
         if (sample || student || !online) return@runTask
@@ -715,7 +783,7 @@ class PlanModel internal constructor(
         val target = confirm ?: return
         confirm = null
         val shown = week ?: return
-        if (busy) return
+        if (busy || reconfigureWidget != null) return
         demo?.let {
             week = it.submit(shown, target, access) ?: return
             notice = "Demo · Buchung aktualisiert"

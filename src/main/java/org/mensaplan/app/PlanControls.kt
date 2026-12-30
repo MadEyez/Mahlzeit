@@ -213,7 +213,7 @@ private fun StudentRightsDialog(vm: PlanModel, dismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(if (vm.sample) "Gilt nur für Mia und Ben in der Offline-Demo. Buchungen bleiben kostenlos und unverbindlich."
-                    else "Gilt für alle Konten. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
+                    else "Gilt für alle Konten in dieser Installation. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
                 StudentPermission.entries.forEach { right ->
                     val checked = right in selected
                     Row(Modifier.fillMaxWidth().toggleable(checked, enabled = !vm.busy, role = Role.Checkbox) {
@@ -401,7 +401,7 @@ internal fun AppearanceButton(vm: PlanModel) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 Text(if (vm.sample) "Gilt für beide Demokonten bis zum Zurücksetzen oder Beenden der Demo."
-                    else "Gilt für alle Konten auf diesem Gerät. Systemstandard folgt dem Design von Android.")
+                    else "Gilt für alle Konten in dieser Installation. Systemstandard folgt dem Design von Android.")
                 Spacer(Modifier.height(12.dp))
                 Appearance.entries.forEach { option ->
                     val selected = vm.appearance == option

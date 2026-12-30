@@ -20,12 +20,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -35,7 +38,8 @@ import kotlinx.coroutines.*
 internal data class WidgetDay(val title: String, val status: String, val icon: String = "",
                               val booked: Boolean = false, val stale: Boolean = false,
                               val unknownTime: Boolean = false, val lastKnown: Boolean = false,
-                              val uncertain: Boolean = false)
+                              val uncertain: Boolean = false, val example: Boolean = false,
+                              val reconfigure: Boolean = false)
 
 internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -> String): WidgetDay {
     if (week == null) return WidgetDay("Kein Plan", "App öffnen")
@@ -65,12 +69,21 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
 private val Context.settings get() = getSharedPreferences("settings", Context.MODE_PRIVATE)
 private val Context.widgets get() = getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
+internal fun orderedWidgetAccounts(last: String?, student: Boolean, known: Set<String>): List<String> {
+    val allowed = widgetAccounts(last, student, known)
+    return buildList {
+        if (last != null && last in allowed) add(last)
+        addAll(allowed.filter { it != last }.sorted())
+    }
+}
+
 private fun Context.accounts() = widgetAccounts(settings.getString("last", null),
     settings.getBoolean("student", false), widgets.getStringSet("accounts", null).orEmpty())
 
 @WorkerThread
-private fun Context.accountLabel(store: PlanStore) = store.preference("alias").takeIf { it.isNotBlank() }
-    ?: if (accounts().size == 1) "Mahlzeit" else "Konto ${store.id.take(6).uppercase()}"
+private fun Context.accountLabel(store: PlanStore, count: Int = accounts().size) =
+    store.preference("alias").takeIf { it.isNotBlank() }
+        ?: if (count == 1) getString(R.string.app_name) else "Konto ${store.id.take(6).uppercase()}"
 
 internal fun Context.registerWidgetAccount(account: String) {
     val known = widgets.getStringSet("accounts", null).orEmpty()
@@ -85,7 +98,29 @@ internal fun Context.removeWidgetAccount(account: String?, all: Boolean) {
     refreshWidgets()
 }
 
-internal fun Context.widgetAccount(id: Int) = widgets.getString("id:$id", null)?.takeIf { it in accounts() }
+// Example selections live only on the widget ID. They never enter the real account index.
+private const val examplePrefix = "example:"
+private fun Context.widgetSelection(id: Int) = widgets.getString("id:$id", null)
+
+internal fun Context.widgetAccount(id: Int) = widgetSelection(id)?.takeIf {
+    !it.startsWith(examplePrefix) && it in accounts()
+}
+
+internal fun Context.selectedExampleWidget(id: Int): DemoAccount? {
+    val selection = widgetSelection(id) ?: return null
+    return DemoAccount.entries.firstOrNull { selection == examplePrefix + it.name }
+}
+
+internal fun Context.exampleWidget(id: Int): DemoAccount? {
+    if (settings.getBoolean("student", false) || accounts().isNotEmpty()) return null
+    return selectedExampleWidget(id)
+}
+
+internal fun Context.reconfigurableExampleWidget(id: Int): Boolean =
+    !settings.getBoolean("student", false) && accounts().isNotEmpty() && selectedExampleWidget(id) != null
+
+private fun Context.canUseExample(id: Int) = !settings.getBoolean("student", false) &&
+    accounts().isEmpty() && (widgetSelection(id) == null || selectedExampleWidget(id) != null)
 
 private fun Context.darkWidget() = when (settings.getString("appearance", null)) {
     Appearance.DARK.name -> true
@@ -112,8 +147,10 @@ internal fun Context.refreshWidgets() {
 }
 
 open class PlanWidget : AppWidgetProvider() {
+    private val newDayAction = "${BuildConfig.APPLICATION_ID}.NEW_DAY"
+
     private fun rollover(context: Context) = PendingIntent.getBroadcast(context, 0,
-        Intent(context, javaClass).setAction("org.mensaplan.app.NEW_DAY"),
+        Intent(context, javaClass).setAction(newDayAction),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     override fun onDisabled(context: Context) {
@@ -142,7 +179,7 @@ open class PlanWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_MY_PACKAGE_REPLACED, "org.mensaplan.app.NEW_DAY" -> {
+            Intent.ACTION_MY_PACKAGE_REPLACED, newDayAction -> {
                 val manager = AppWidgetManager.getInstance(context)
                 onUpdate(context, manager, manager.getAppWidgetIds(ComponentName(context, javaClass)))
             }
@@ -193,21 +230,34 @@ internal class WidgetBitmaps {
 private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     val provider = manager.getAppWidgetInfo(id)?.provider ?: return
     val wide = provider == ComponentName(this, DaysWidget::class.java)
+    exampleWidget(id)?.let { sample ->
+        val days = DemoPlan(sample).widgetDays(wide).mapValues { it.value.copy(example = true) }
+        val views = buildWidgetViews(id, sample.label, days, sample.accent, wide, manager.getAppWidgetOptions(id))
+        if (sample == exampleWidget(id)) manager.updateAppWidget(id, views)
+        return
+    }
     val account = widgetAccount(id)
+    val reconfigure = account == null && reconfigurableExampleWidget(id)
     val accent = account?.let { accountAccent(it) }
     val today = today()
     val store = account?.let { PlanStore(this, it) }
-    val days = store?.widgetDays(today, wide, System.currentTimeMillis())
-        ?: mapOf(today to WidgetDay("Konto nicht aktiv", "App öffnen"))
-    val name = store?.let { accountLabel(it) } ?: "Mahlzeit"
-    val views = buildWidgetViews(id, name, days, accent, wide, manager.getAppWidgetOptions(id))
-    if (account == widgetAccount(id)) manager.updateAppWidget(id, views)
+    val days = when {
+        store != null -> store.widgetDays(today, wide, System.currentTimeMillis())
+        reconfigure -> mapOf(today to WidgetDay("Beispielwidget", "Konto wählen", reconfigure = true))
+        else -> mapOf(today to WidgetDay("Konto nicht aktiv", "App öffnen"))
+    }
+    val name = store?.let { accountLabel(it) } ?: getString(R.string.app_name)
+    val views = buildWidgetViews(id, name, days, accent, wide, manager.getAppWidgetOptions(id), reconfigure = reconfigure)
+    val unchanged = if (reconfigure) widgetAccount(id) == null && reconfigurableExampleWidget(id)
+        else account == widgetAccount(id)
+    if (unchanged) manager.updateAppWidget(id, views)
 }
 
 internal fun Context.buildWidgetViews(id: Int, name: String, days: Map<LocalDate, WidgetDay>,
                                       accent: AccountAccent?, wide: Boolean, options: Bundle = Bundle(),
-                                      bitmaps: WidgetBitmaps = WidgetBitmaps()): RemoteViews {
-    fun layout(height: Int, width: Int) = widgetLayout(id, name, days, height, accent, width, bitmaps)
+                                      bitmaps: WidgetBitmaps = WidgetBitmaps(),
+                                      reconfigure: Boolean = false): RemoteViews {
+    fun layout(height: Int, width: Int) = widgetLayout(id, name, days, height, accent, width, bitmaps, reconfigure)
     return if (Build.VERSION.SDK_INT >= 31) {
         // Android chooses the nearest fitting size in both dimensions. Offer
         // all three main heights at each width so wide widgets keep their tall layout.
@@ -231,7 +281,8 @@ internal fun Context.buildWidgetViews(id: Int, name: String, days: Map<LocalDate
 
 internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int,
                                   account: AccountAccent?, width: Int,
-                                  bitmaps: WidgetBitmaps = WidgetBitmaps()): RemoteViews {
+                                  bitmaps: WidgetBitmaps = WidgetBitmaps(),
+                                  reconfigure: Boolean = false): RemoteViews {
     val short = height < 136
     val row = short && height >= 82 && width >= days.size * 240
     val dayLayout = when {
@@ -253,9 +304,17 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
     panel.setTextColor(R.id.widget_name, accent)
     panel.setTextViewText(R.id.widget_name, name)
-    val click = Intent(this, MainActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+    val click = if (reconfigure) {
+        Intent(this, WidgetSetup::class.java).apply {
+            action = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        }
+    } else {
+        Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        }
     }
     panel.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(this, id, click,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -276,6 +335,8 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
         val label = if (index == 0) "Heute" else "Morgen"
         val stamp = date.format(DateTimeFormatter.ofPattern("dd.MM.", Locale.GERMANY))
         cell.setTextViewText(R.id.widget_date, when {
+            day.example -> "Demo · " + if (short) date.label("EE") else stamp
+            day.reconfigure -> "Demo beendet"
             day.unknownTime -> "$label · Stand unbekannt"
             day.stale -> "$label · Veraltet"
             short -> "$label · $name"
@@ -309,59 +370,183 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
 
 private fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+private data class WidgetAccountChoice(
+    val id: String,
+    val label: String,
+    val accent: AccountAccent,
+    val active: Boolean
+)
+
+private data class WidgetSetupState(
+    val dark: Boolean,
+    val student: Boolean,
+    val allowExample: Boolean,
+    val accounts: List<WidgetAccountChoice>
+)
+
+@WorkerThread
+private fun Context.loadWidgetSetupState(id: Int): WidgetSetupState {
+    val dark = darkWidget()
+    val student = settings.getBoolean("student", false)
+    val last = settings.getString("last", null)
+    val ordered = orderedWidgetAccounts(last, student, widgets.getStringSet("accounts", null).orEmpty())
+    val allowExample = !student && ordered.isEmpty() &&
+        (widgetSelection(id) == null || selectedExampleWidget(id) != null)
+    val choices = ordered.map { key ->
+        WidgetAccountChoice(key, accountLabel(PlanStore(applicationContext, key), ordered.size),
+            accountAccent(key), key == last)
+    }
+    return WidgetSetupState(dark, student, allowExample, choices)
+}
+
 class WidgetSetup : ComponentActivity() {
+    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var provider: ComponentName? = null
+    private var setupState by mutableStateOf<WidgetSetupState?>(null)
+    private var saving by mutableStateOf(false)
+    private var loadJob: Job? = null
+    private var loadGeneration = 0
+    private val accessListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) reloadState(clearBeforeLoad = true)
+    }
+    private val accentListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) reloadState(clearBeforeLoad = false)
+    }
+
+    private fun reloadState(clearBeforeLoad: Boolean) {
+        if (provider == null || saving) return
+        loadJob?.cancel()
+        if (clearBeforeLoad) setupState = null
+        val generation = ++loadGeneration
+        val id = widgetId
+        loadJob = lifecycleScope.launch {
+            val loaded = withContext(PlanStore.io) { applicationContext.loadWidgetSetupState(id) }
+            if (generation == loadGeneration && !saving && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                if (setupState != loaded) setupState = loaded
+            }
+        }
+    }
+
+    private fun select(key: String) {
+        val expectedProvider = provider ?: return
+        if (saving) return
+        saving = true
+        loadJob?.cancel()
+        loadJob = null
+        val id = widgetId
+        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        val manager = AppWidgetManager.getInstance(this)
+        lifecycleScope.launch {
+            val saved = withContext(widgetIO) {
+                if (manager.getAppWidgetInfo(id)?.provider != expectedProvider) return@withContext false
+                if (key.startsWith(examplePrefix)) {
+                    if (!canUseExample(id)) return@withContext false
+                } else if (key !in accounts()) return@withContext false
+                val previous = widgetSelection(id)
+                if (!widgets.commitChecked({ putString("id:$id", key) }, { putString("id:$id", previous) })) {
+                    return@withContext false
+                }
+                renderWidget(manager, id)
+                true
+            }
+            if (saved) setResult(Activity.RESULT_OK, result)
+            finish()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (provider == null) return
+        settings.registerOnSharedPreferenceChangeListener(accessListener)
+        widgets.registerOnSharedPreferenceChangeListener(accessListener)
+        getSharedPreferences("account-accents", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(accentListener)
+        reloadState(clearBeforeLoad = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reloadState(clearBeforeLoad = true)
+    }
+
+    override fun onPause() {
+        if (!saving) {
+            loadJob?.cancel()
+            loadJob = null
+            setupState = null
+        }
+        super.onPause()
+    }
+
+    override fun onStop() {
+        if (provider != null) {
+            settings.unregisterOnSharedPreferenceChangeListener(accessListener)
+            widgets.unregisterOnSharedPreferenceChangeListener(accessListener)
+            getSharedPreferences("account-accents", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(accentListener)
+        }
+        loadJob?.cancel()
+        loadJob = null
+        if (!saving) setupState = null
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         setResult(Activity.RESULT_CANCELED, result)
         val manager = AppWidgetManager.getInstance(this)
-        val provider = manager.getAppWidgetInfo(id)?.provider
-        if (provider !in listOf(ComponentName(this, TodayWidget::class.java), ComponentName(this, DaysWidget::class.java))) {
+        val boundProvider = manager.getAppWidgetInfo(id)?.provider
+        if (boundProvider !in listOf(ComponentName(this, TodayWidget::class.java), ComponentName(this, DaysWidget::class.java))) {
             finish()
             return
         }
+        widgetId = id
+        provider = boundProvider
         setContent {
-            MahlzeitTheme(darkWidget(), AccountAccent.DENIM) {
+            val state = setupState
+            MahlzeitTheme(state?.dark ?: darkWidget(), AccountAccent.DENIM) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Konto für das Widget", style = MaterialTheme.typography.headlineSmall)
-                        Text("Gerichte und Bestellstatus sind auf dem Startbildschirm sichtbar. Preise und Guthaben bleiben verborgen.")
-                        val ids = accounts()
-                        if (ids.isEmpty()) Text("Melde dich zuerst in Mahlzeit an und füge das Widget danach erneut hinzu.")
-                        if (ids.size > 1) Text("Unter Konto → Einstellungen kannst du eigene Anzeigenamen vergeben.")
-                        ids.forEach { key ->
-                            val current = key == settings.getString("last", null)
-                            val badge by produceState<AccountBadge?>(null, key) {
-                                value = withContext(PlanStore.io) {
-                                    AccountBadge(accountLabel(PlanStore(applicationContext, key)), accountAccent(key))
+                        Text("Deine Startbildschirm-App erhält für das Widget den Anzeigenamen oder das Kontokürzel, Gerichte, Symbole und den Bestellstatus. Wer den Startbildschirm sieht, kann sie lesen. Preise und Guthaben bleiben verborgen.")
+                        if (state != null) {
+                            if (state.allowExample) {
+                                Text("Ohne Anmeldung ausprobieren")
+                                Text("Das Widget zeigt feste Beispieldaten, auch nach dem Ende der Demo. Änderungen im Demoplan siehst du nur in der Vorschau in ${getString(R.string.app_name)}.")
+                                for (sample in DemoAccount.entries) {
+                                    key(sample.name) {
+                                        OutlinedButton({ select(examplePrefix + sample.name) }, Modifier.fillMaxWidth(),
+                                            enabled = !saving) {
+                                            Initial(sample.label, sample.accent, 30.dp)
+                                            Spacer(Modifier.width(10.dp))
+                                            Text("Demo · ${sample.label}")
+                                        }
+                                    }
+                                }
+                                Text("Für eigene Bestellungen melde dich zuerst in ${getString(R.string.app_name)} an.")
+                            } else if (state.accounts.isEmpty()) {
+                                Text("Melde dich zuerst in ${getString(R.string.app_name)} an und füge das Widget danach erneut hinzu.")
+                            }
+                            if (state.accounts.size > 1) {
+                                Text("Unter Konto → Einstellungen kannst du eigene Anzeigenamen vergeben.")
+                            }
+                            for (item in state.accounts) {
+                                key(item.id) {
+                                    val colors = item.accent.colors(LocalDark.current)
+                                    Button({ select(item.id) }, Modifier.fillMaxWidth(),
+                                        enabled = !saving,
+                                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary,
+                                            contentColor = colors.onPrimary)) {
+                                        Initial(item.label, item.accent, 30.dp)
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(item.label + if (item.active) " · aktiv" else "")
+                                    }
                                 }
                             }
-                            val item = badge ?: return@forEach
-                            val colors = item.accent.colors(LocalDark.current)
-                            Button({
-                                if (key in accounts()) {
-                                    lifecycleScope.launch {
-                                        val saved = withContext(widgetIO) {
-                                            if (key !in accounts()) return@withContext false
-                                            if (!widgets.commitResult { putString("id:$id", key) }) return@withContext false
-                                            renderWidget(manager, id)
-                                            true
-                                        }
-                                        if (saved) setResult(Activity.RESULT_OK, result)
-                                        finish()
-                                    }
-                                } else finish()
-                            }, Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = colors.primary,
-                                    contentColor = colors.onPrimary)) {
-                                Initial(item.label, item.accent, 30.dp)
-                                Spacer(Modifier.width(10.dp))
-                                Text(item.label + if (current) " · aktiv" else "")
-                            }
                         }
-                        TextButton({ finish() }) { Text("Abbrechen") }
+                        TextButton({ finish() }, enabled = !saving) { Text("Abbrechen") }
                     }
                 }
             }

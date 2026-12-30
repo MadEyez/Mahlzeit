@@ -1,10 +1,14 @@
 package org.mensaplan.app
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import androidx.core.content.edit
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.semantics.Role
@@ -29,6 +34,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
@@ -54,18 +60,23 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<PlanModel>()
-    private fun openWidget(request: android.content.Intent) {
-        val id = request.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
-        if (id > 0) lifecycleScope.launch { model.openWidget(id) }
+    private var widgetJob: Job? = null
+    private fun openWidget(request: Intent) {
+        val id = request.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        if (id > 0) {
+            widgetJob?.cancel()
+            widgetJob = lifecycleScope.launch { model.openWidget(id) }
+        }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openWidget(intent)
     }
 
     override fun onPause() {
         model.lockStudentAccess()
+        if (!isChangingConfigurations) model.confirm = null
         super.onPause()
     }
 
@@ -119,7 +130,41 @@ class MainActivity : ComponentActivity() {
                             if (model.loginScreen) Login(model, guide) else key(model.account, model.demoAccount, model.demoReset) { Plan(model, guide, layout) }
                         }
                     }
-                    if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
+                    if (!model.student && !model.busy && !model.setup && model.reconfigureWidget == null) TourOverlay(guide)
+                    model.reconfigureWidget?.let { widgetId ->
+                        if (!model.student) {
+                            val manager = AppWidgetManager.getInstance(this@MainActivity)
+                            val configurable = manager.getAppWidgetInfo(widgetId)?.provider in listOf(
+                                ComponentName(this@MainActivity, TodayWidget::class.java),
+                                ComponentName(this@MainActivity, DaysWidget::class.java)
+                            )
+                            AlertDialog(
+                                onDismissRequest = model::dismissWidgetReconfigure,
+                                title = { Text("Beispielwidget neu einrichten") },
+                                text = {
+                                    Text("Dieses Widget zeigt nur feste Beispieldaten und gehört zu keinem eigenen Konto. " +
+                                        if (configurable) "Wähle ein eigenes Konto für das Widget oder entferne es vom Startbildschirm."
+                                        else "Bitte richte das Widget auf dem Startbildschirm neu ein oder entferne es.",
+                                        Modifier.verticalScroll(rememberScrollState()))
+                                },
+                                confirmButton = {
+                                    if (configurable) {
+                                        Button({
+                                            model.dismissWidgetReconfigure(clearNotice = true)
+                                            startActivity(Intent(this@MainActivity, WidgetSetup::class.java)
+                                                .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                                        }) { Text("Konto wählen") }
+                                    } else {
+                                        TextButton(model::dismissWidgetReconfigure) { Text("Verstanden") }
+                                    }
+                                },
+                                dismissButton = if (configurable) {
+                                    { TextButton(model::dismissWidgetReconfigure) { Text("Schließen") } }
+                                } else null
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -200,6 +245,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
     // A completed PIN check may only open the menu in the same foreground session.
     val access = vm.accessGeneration
     var archive by remember(access) { mutableStateOf(false) }
+    var demoImport by remember(access) { mutableStateOf(false) }
     var widgetPreview by remember(access) { mutableStateOf(false) }
     var accounts by remember(vm.student, access) { mutableStateOf(false) }
     var askPin by remember(access) { mutableStateOf(false) }
@@ -517,7 +563,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                 if (vm.sample && !vm.student) item {
                     TextButton({ guide.move(0) }) { Text("Anleitung") }
                 }
-                item { Text("Mahlzeit " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
+                item { Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
                     style = MaterialTheme.typography.bodySmall) }
             }
         }
@@ -542,8 +588,18 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                 }
             }
         }, confirmButton = {
-            if (!vm.student && !vm.sample) TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
+            if (!vm.student && vm.sample && DemoPlan.importStart !in dates) {
+                TextButton({ archive = false; demoImport = true }) { Text("Import testen") }
+            } else if (!vm.student && !vm.sample) {
+                TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
+            }
         }, dismissButton = { TextButton({ archive = false }) { Text("Schließen") } })
+    if (demoImport && vm.sample && !vm.student && free) {
+        DemoImport(vm, dates, close = { demoImport = false; archive = true }) { first ->
+            demoImport = false
+            vm.importDemoWeeks(first)
+        }
+    }
     if (!vm.student && vm.setup && free && vm.online) Import(vm)
     if (askPin) StudentPinDialog(vm, accountAccess = true, dismiss = { askPin = false }) {
         askPin = false
@@ -751,6 +807,32 @@ private fun IconPickerRow(icons: List<String>, activeIcon: String, automaticIcon
         }
         repeat(3 - icons.size) { Spacer(Modifier.weight(1f)) }
     }
+}
+
+@Composable
+private fun DemoImport(vm: PlanModel, dates: List<LocalDate>, close: () -> Unit, start: (LocalDate) -> Unit) {
+    val choices = DemoPlan.importDates.filterNot { it in dates }
+    var first by rememberSaveable { mutableStateOf(DemoPlan.importStart) }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Archivimport testen") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ergänze das Archiv von ${vm.headerName} ab der gewählten Woche. Die Beispiele bleiben bis zum Ende der Demo im Speicher. Es gibt keine Verbindung zu meinIBS.")
+                for (date in choices.asReversed()) {
+                    Row(Modifier.fillMaxWidth().selectable(first == date, role = Role.RadioButton) { first = date }
+                        .minimumInteractiveComponentSize(), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = first == date, onClick = null)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Ab ${date.range()}")
+                    }
+                }
+                Text(if (choices.count { it >= first } == 1) "1 neue Woche" else "2 neue Wochen")
+            }
+        },
+        confirmButton = { Button({ start(first) }, enabled = first in choices) { Text("Offline importieren") } },
+        dismissButton = { TextButton(close) { Text("Abbrechen") } }
+    )
 }
 
 @Composable

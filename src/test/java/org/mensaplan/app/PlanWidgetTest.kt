@@ -19,6 +19,14 @@ class PlanWidgetTest {
         assertTrue(widgetAccounts(null, true, known).isEmpty())
     }
 
+    @Test fun orderedWidgetAccountsPlacesActiveFirstAndSortsRemainingDeterministically() {
+        val known = setOf("c", "a", "b")
+        assertEquals(listOf("b", "a", "c"), orderedWidgetAccounts("b", false, known))
+        assertEquals(listOf("a", "b", "c"), orderedWidgetAccounts(null, false, known))
+        assertEquals(listOf("b"), orderedWidgetAccounts("b", true, known))
+        assertTrue(orderedWidgetAccounts(null, true, known).isEmpty())
+    }
+
     @Test fun widgetsWarnAtExactly48Hours() {
         val limit = week.stamp + 48 * 3600000L
         assertFalse(widgetDay(week, date, limit - 1) { "" }.stale)

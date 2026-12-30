@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +101,7 @@ internal fun DemoWidgetPreviewSheet(vm: PlanModel, layout: PlanLayout, close: ()
 
             todayDays.entries.firstOrNull()?.let { (_, day) ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Mahlzeit · Heute", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.widget_today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     WidgetPreviewBackdrop(dark) {
                         TodayWidgetCard(selected, day, dark)
                     }
@@ -109,7 +110,7 @@ internal fun DemoWidgetPreviewSheet(vm: PlanModel, layout: PlanLayout, close: ()
 
             if (twoDays.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Mahlzeit · Heute und morgen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.widget_days), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     WidgetPreviewBackdrop(dark) {
                         DaysWidgetCard(selected, twoDays, dark)
                     }
@@ -117,7 +118,7 @@ internal fun DemoWidgetPreviewSheet(vm: PlanModel, layout: PlanLayout, close: ()
             }
 
             Text(
-                "Echte Startbildschirm-Widgets fügst du nach der Anmeldung über „Widgets → Mahlzeit“ hinzu. Änderungen in der Demo erscheinen hier sofort.",
+                "Hier siehst du Änderungen sofort. Ohne eingerichtetes Konto kannst du auf dem Startbildschirm unter „Widgets → ${stringResource(R.string.app_name)}“ ein Widget mit festen Beispieldaten wählen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

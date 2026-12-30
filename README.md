@@ -193,6 +193,16 @@ Fragen zur App oder einen Fehler gefunden? [GitHub Issues öffnen](https://githu
 
 [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
 
+<details>
+<summary>Neue Funktionen im Entwicklungsstand</summary>
+
+Die folgenden Funktionen gehören zum Entwicklungsstand und können in veröffentlichten Versionen noch fehlen.
+
+- **Demo-Archiv** – Über **Archiv → Import testen** kannst du pro Konto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
+- **Beispielwidgets** – Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du unter **Widgets → Mahlzeit** für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach einer Anmeldung kannst du ein eigenes Konto zuordnen oder das Widget entfernen.
+
+</details>
+
 Mit JDK 17/21, Android SDK Platform 37.0, Build Tools 36.0.0 und gesetztem `ANDROID_HOME` kannst du die App lokal bauen.
 
 ```sh

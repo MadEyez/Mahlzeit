@@ -2,10 +2,21 @@ package org.mensaplan.app
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Application
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.ParcelFileDescriptor
+import android.widget.TextView
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -151,6 +162,88 @@ class DemoArchiveWidgetUiTest {
         error("Expected ${values.size} editable PIN fields")
     }
 
+    @Test fun demoImportAddsReadOnlyWeeksToOneAccount() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            click("Offline-Demo ansehen", scrollDown = true)
+            click("Demo-Archiv öffnen")
+            click("Import testen")
+            click("Abbrechen")
+            waitForText { it == "Demo-Archiv" }
+            click("Import testen")
+            click("Offline importieren")
+            waitForText { it.contains("2 Beispielwochen hinzugefügt") }
+            if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+            click("Demo-Archiv öffnen")
+            click("Archiv · KW 14", exact = false, scrollDown = true)
+            waitForText { it.contains("Demo-Archiv · Vergangene Woche") }
+            // A narrow display may only fit the controls above the first meal.
+            val scroll = visibleTexts().none { it.contains("Gemüselasagne") }
+            if (scroll) verticalScroll(allNodes(), down = true)
+            waitForText { it.contains("Gemüselasagne") }
+            assertFalse(visibleTexts().any { it.startsWith("Bestellen") || it.startsWith("Stornieren") })
+            if (scroll) {
+                ui.waitForIdle(150, 1000)
+                verticalScroll(allNodes(), down = false)
+            }
+            click("Ben")
+            waitForText { it.contains("Guthaben 18,30") }
+            click("Demo-Archiv öffnen")
+            waitForText { it == "Import testen" }
+            click("Schließen")
+            click("Demo beenden")
+        }
+    }
+
+    @Test fun launcherCanConfigureBothExamplesWithoutAnAccount() {
+        val manager = AppWidgetManager.getInstance(app)
+        val widgets = app.getSharedPreferences("widgets", 0)
+        val before = widgets.all.toMap()
+        check(widgets.getStringSet("accounts", null).isNullOrEmpty())
+        val grant = ui.executeShellCommand("appwidget grantbind --package ${app.packageName} --user 0")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d39)
+        val ids = mutableListOf<Int>()
+        try {
+            for ((provider, sample) in listOf(TodayWidget::class.java to DemoAccount.MIA,
+                DaysWidget::class.java to DemoAccount.BEN)) {
+                val id = host.allocateAppWidgetId()
+                ids.add(id)
+                val component = ComponentName(app, provider)
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, component))
+                val info = manager.getAppWidgetInfo(id)
+                assertEquals(component, info.provider)
+                assertEquals(ComponentName(app, WidgetSetup::class.java), info.configure)
+                val title = if (provider == TodayWidget::class.java) R.string.widget_today else R.string.widget_days
+                assertEquals(app.getString(title), info.loadLabel(app.packageManager))
+                val intent = Intent(app, WidgetSetup::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                ActivityScenario.launch<WidgetSetup>(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
+                    click("Demo · ${sample.label}", scrollDown = true)
+                    val deadline = SystemClock.elapsedRealtime() + 5000
+                    while (scenario.state != Lifecycle.State.DESTROYED && SystemClock.elapsedRealtime() < deadline) {
+                        SystemClock.sleep(50)
+                    }
+                    assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+                }
+                assertEquals(sample, app.exampleWidget(id))
+                assertNull(app.widgetAccount(id))
+                runBlocking(Dispatchers.Main) {
+                    val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                    assertEquals(sample.label, view.findViewById<TextView>(R.id.widget_name).text.toString())
+                    assertTrue(view.findViewById<TextView>(R.id.widget_date).text.startsWith("Demo"))
+                }
+            }
+            assertEquals(DemoAccount.MIA, app.exampleWidget(ids.first()))
+            assertTrue(widgets.getStringSet("accounts", null).isNullOrEmpty())
+        } finally {
+            ids.forEach { host.deleteAppWidgetId(it) }
+            host.deleteHost()
+            val until = SystemClock.elapsedRealtime() + 3000
+            while (widgets.all != before && SystemClock.elapsedRealtime() < until) SystemClock.sleep(50)
+            assertEquals(before, widgets.all)
+        }
+    }
+
     @Test fun demoArchiveAndWidgetPreviewWorkAcrossAccountsAndStudentMode() {
         val widgets = app.getSharedPreferences("widgets", 0)
         val settings = app.getSharedPreferences("settings", 0)
@@ -195,8 +288,8 @@ class DemoArchiveWidgetUiTest {
             // Scroll back to top and open Widget Preview for both sizes.
             click("Widget-Vorschau öffnen")
             waitForText { it == "Widget-Vorschau (Demo)" }
-            waitForText { it == "Mahlzeit · Heute" }
-            waitForText { it == "Mahlzeit · Heute und morgen" }
+            waitForText { it == app.getString(R.string.widget_today) }
+            waitForText { it == app.getString(R.string.widget_days) }
             waitForText { it == "Heute · Mia" }
             waitForText { it.contains("Morgen · 30.04.") }
             val miaWidgetTexts = visibleTexts()
@@ -253,6 +346,350 @@ class DemoArchiveWidgetUiTest {
             waitForText { it == "Offline-Demo ansehen" }
             assertEquals(originalWidgets, widgets.all)
             assertFalse(settings.contains("student"))
+        }
+    }
+
+    private fun waitForWidgetAccount(id: Int, expected: String?, timeoutMs: Long = 5_000L) {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (app.widgetAccount(id) == expected) return
+            SystemClock.sleep(50)
+        }
+        assertEquals(expected, app.widgetAccount(id))
+    }
+
+    private fun waitForScenarioDestroyed(scenario: ActivityScenario<WidgetSetup>, timeoutMs: Long = 5_000L) {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (scenario.state != Lifecycle.State.DESTROYED && SystemClock.elapsedRealtime() < deadline) {
+            SystemClock.sleep(50)
+        }
+        assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+    }
+
+    @Test fun widgetSetupHandlesOneTwoAndThreeAccountsAcrossBothSizesAndReconfigure() {
+        val manager = AppWidgetManager.getInstance(app)
+        val widgets = app.getSharedPreferences("widgets", 0)
+        val settings = app.getSharedPreferences("settings", 0)
+        val originalWidgets = widgets.all.toMap()
+        check(!settings.contains("last") && !settings.contains("student"))
+        val grant = ui.executeShellCommand("appwidget grantbind --package ${app.packageName} --user 0")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d41)
+        val allocated = mutableListOf<Int>()
+        val a = accountId("setup-alpha")
+        val b = accountId("setup-beta")
+        val c = accountId("setup-gamma")
+        val allIds = listOf(a, b, c)
+        val originalAppearance = settings.getString("appearance", null)
+        try {
+            settings.edit().putString("appearance", Appearance.SYSTEM.name).commit()
+            PlanStore(app, a).put("alias", "Konto Alpha")
+            PlanStore(app, b).put("alias", "Konto Beta")
+            PlanStore(app, c).put("alias", "Konto Gamma")
+            app.saveAccent(a, AccountAccent.DENIM)
+            app.saveAccent(b, AccountAccent.PETROL)
+            app.saveAccent(c, AccountAccent.PLUM)
+
+            val specs = listOf(
+                Triple(TodayWidget::class.java, listOf(a), Triple(a, "Konto Alpha", AccountAccent.DENIM)),
+                Triple(TodayWidget::class.java, listOf(a, b), Triple(b, "Konto Beta", AccountAccent.PETROL)),
+                Triple(TodayWidget::class.java, listOf(a, b, c), Triple(c, "Konto Gamma", AccountAccent.PLUM)),
+                Triple(DaysWidget::class.java, listOf(a), Triple(a, "Konto Alpha", AccountAccent.DENIM)),
+                Triple(DaysWidget::class.java, listOf(a, b), Triple(b, "Konto Beta", AccountAccent.PETROL)),
+                Triple(DaysWidget::class.java, listOf(a, b, c), Triple(c, "Konto Gamma", AccountAccent.PLUM))
+            )
+            for ((provider, available, choice) in specs) {
+                val (targetId, targetAlias, targetAccent) = choice
+                settings.edit().putString("last", a).commit()
+                widgets.edit().putStringSet("accounts", available.toSet()).commit()
+                val id = host.allocateAppWidgetId()
+                allocated += id
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, provider)))
+                val intent = Intent(app, WidgetSetup::class.java)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ActivityScenario.launch<WidgetSetup>(intent).use { scenario ->
+                    waitForText { it.contains("Startbildschirm-App") && it.contains("Anzeigenamen") && it.contains("Bestellstatus") }
+                    waitForText { it == "Konto Alpha · aktiv" }
+                    if (b in available) waitForText { it == "Konto Beta" }
+                    if (c in available) waitForText { it == "Konto Gamma" }
+                    click(targetAlias, exact = false, scrollDown = true)
+                    waitForScenarioDestroyed(scenario)
+                }
+                waitForWidgetAccount(id, targetId)
+                assertEquals(targetAccent, app.accountAccent(targetId))
+                runBlocking(Dispatchers.Main) {
+                    val dark = app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+                    val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                    val nameView = view.findViewById<TextView>(R.id.widget_name)
+                    assertEquals(targetAlias, nameView.text.toString())
+                    assertEquals(targetAccent.colors(dark).primary.toArgb(), nameView.currentTextColor)
+                }
+            }
+
+            // Reconfigure an existing widget: cancel keeps mapping, selecting another updates it.
+            val existing = allocated.last()
+            val reconfigureIntent = Intent(app, WidgetSetup::class.java)
+                .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, existing)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ActivityScenario.launch<WidgetSetup>(reconfigureIntent).use { scenario ->
+                waitForText { it == "Konto Alpha · aktiv" }
+                waitForText { it == "Konto Gamma" }
+                click("Abbrechen", scrollDown = true)
+                waitForScenarioDestroyed(scenario)
+            }
+            assertEquals(c, app.widgetAccount(existing))
+
+            ActivityScenario.launch<WidgetSetup>(reconfigureIntent).use { scenario ->
+                waitForText { it == "Konto Alpha · aktiv" }
+                click("Konto Alpha · aktiv")
+                waitForScenarioDestroyed(scenario)
+            }
+            waitForWidgetAccount(existing, a)
+            runBlocking(Dispatchers.Main) {
+                val view = host.createView(app, existing, manager.getAppWidgetInfo(existing))
+                assertEquals("Konto Alpha", view.findViewById<TextView>(R.id.widget_name).text.toString())
+            }
+        } finally {
+            allocated.forEach { id ->
+                host.deleteAppWidgetId(id)
+                widgets.edit().remove("id:$id").commit()
+            }
+            host.deleteHost()
+            settings.edit().remove("last").remove("student").putString("appearance", originalAppearance).commit()
+            widgets.edit().clear().commit()
+            originalWidgets.forEach { (k, v) ->
+                @Suppress("UNCHECKED_CAST")
+                when (v) {
+                    is String -> widgets.edit().putString(k, v).commit()
+                    is Set<*> -> widgets.edit().putStringSet(k, v as Set<String>).commit()
+                }
+            }
+            allIds.forEach {
+                PlanStore(app, it).clear()
+                app.releaseAccent(it, false)
+            }
+        }
+    }
+
+    @Test fun widgetSetupRefreshesAliasActiveAccountStudentModeAndLogoutAfterBackground() {
+        val manager = AppWidgetManager.getInstance(app)
+        val widgets = app.getSharedPreferences("widgets", 0)
+        val settings = app.getSharedPreferences("settings", 0)
+        val originalWidgets = widgets.all.toMap()
+        check(!settings.contains("last") && !settings.contains("student"))
+        val grant = ui.executeShellCommand("appwidget grantbind --package ${app.packageName} --user 0")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d42)
+        val allocated = mutableListOf<Int>()
+        val a = accountId("refresh-alpha")
+        val b = accountId("refresh-beta")
+        try {
+            for (provider in listOf(TodayWidget::class.java, DaysWidget::class.java)) {
+                val id = host.allocateAppWidgetId()
+                allocated += id
+                settings.edit().putString("last", a).remove("student").commit()
+                widgets.edit().putStringSet("accounts", setOf(a, b)).commit()
+                PlanStore(app, a).put("alias", "Review Alpha")
+                PlanStore(app, b).put("alias", "Review Beta")
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, provider)))
+                val intent = Intent(app, WidgetSetup::class.java)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+                ActivityScenario.launch<WidgetSetup>(intent).use { scenario ->
+                    waitForText { it == "Review Alpha · aktiv" }
+                    waitForText { it == "Review Beta" }
+
+                    // Background: rename Beta and switch active account to Beta.
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    PlanStore(app, b).put("alias", "Beta Neu")
+                    settings.edit().putString("last", b).commit()
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                    waitForText { it == "Beta Neu · aktiv" }
+                    waitForText { it == "Review Alpha" }
+                    assertFalse(visibleTexts().any { it == "Review Beta" || it == "Review Alpha · aktiv" })
+
+                    // Background: enable student mode -> non-active account must vanish.
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    assertTrue(settings.saveStudentMode(true))
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                    waitForText { it == "Beta Neu · aktiv" }
+                    waitUntilGone("Review Alpha")
+
+                    // Background: disable student mode -> second account returns.
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    assertTrue(settings.saveStudentMode(false))
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                    waitForText { it == "Beta Neu · aktiv" }
+                    waitForText { it == "Review Alpha" }
+
+                    // Background: log out all accounts -> old aliases must vanish, example picker appears.
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    settings.edit().remove("last").commit()
+                    app.removeWidgetAccount(null, all = true)
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                    waitForText { it == "Demo · Mia" }
+                    assertFalse(visibleTexts().any { it.contains("Review Alpha") || it.contains("Beta Neu") })
+
+                    // Background: sign back into Beta only and verify final selection stores Beta.
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    settings.edit().putString("last", b).commit()
+                    widgets.edit().putStringSet("accounts", setOf(b)).commit()
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                    waitForText { it == "Beta Neu · aktiv" }
+                    click("Beta Neu · aktiv")
+                    waitForScenarioDestroyed(scenario)
+                }
+                waitForWidgetAccount(id, b)
+            }
+        } finally {
+            allocated.forEach { id ->
+                host.deleteAppWidgetId(id)
+                widgets.edit().remove("id:$id").commit()
+            }
+            host.deleteHost()
+            settings.edit().remove("last").remove("student").commit()
+            widgets.edit().clear().commit()
+            originalWidgets.forEach { (k, v) ->
+                @Suppress("UNCHECKED_CAST")
+                when (v) {
+                    is String -> widgets.edit().putString(k, v).commit()
+                    is Set<*> -> widgets.edit().putStringSet(k, v as Set<String>).commit()
+                }
+            }
+            PlanStore(app, a).clear()
+            PlanStore(app, b).clear()
+            app.releaseAccent(a, false)
+            app.releaseAccent(b, false)
+        }
+    }
+
+    @Test fun staleExampleWidgetIntentShowsReconfigureDialogAndOpensWidgetSetup() {
+        val manager = AppWidgetManager.getInstance(app)
+        val widgets = app.getSharedPreferences("widgets", 0)
+        val settings = app.getSharedPreferences("settings", 0)
+        val originalWidgets = widgets.all.toMap()
+        check(!settings.contains("last") && !settings.contains("student"))
+        val grant = ui.executeShellCommand("appwidget grantbind --package ${app.packageName} --user 0")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d43)
+        val allocated = mutableListOf<Int>()
+        val account = accountId("stale-example-ui")
+        try {
+            val start = initialWeek(today())
+            PlanStore(app, account).put("alias", "Eigenes Konto")
+            PlanStore(app, account).save(Week(start.toString(), listOf(Meal(maxOf(start, today()).toString(), "1", "Echtes Gericht", true))))
+            settings.edit().putString("last", account).commit()
+            widgets.edit().putStringSet("accounts", setOf(account)).commit()
+
+            for ((provider, example) in listOf(TodayWidget::class.java to "example:BEN", DaysWidget::class.java to "example:MIA")) {
+                val id = host.allocateAppWidgetId()
+                allocated += id
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, provider)))
+                widgets.edit().putString("id:$id", example).commit()
+
+                val intent = Intent(app, MainActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ActivityScenario.launch<MainActivity>(intent).use {
+                    waitForText { it == "Beispielwidget neu einrichten" }
+                    waitForText { it == "Konto wählen" }
+                    click("Konto wählen")
+                    waitForText { it == "Eigenes Konto · aktiv" }
+                    click("Eigenes Konto · aktiv")
+                    waitForWidgetAccount(id, account)
+                    assertFalse(app.reconfigurableExampleWidget(id))
+                }
+            }
+        } finally {
+            allocated.forEach { id ->
+                host.deleteAppWidgetId(id)
+                widgets.edit().remove("id:$id").commit()
+            }
+            host.deleteHost()
+            settings.edit().remove("last").remove("student").commit()
+            widgets.edit().clear().commit()
+            originalWidgets.forEach { (k, v) ->
+                @Suppress("UNCHECKED_CAST")
+                when (v) {
+                    is String -> widgets.edit().putString(k, v).commit()
+                    is Set<*> -> widgets.edit().putStringSet(k, v as Set<String>).commit()
+                }
+            }
+            PlanStore(app, account).clear()
+            app.releaseAccent(account, false)
+        }
+    }
+
+    @Test fun backgroundReturnAndWidgetIntentClearPendingConfirmation() {
+        val manager = AppWidgetManager.getInstance(app)
+        val widgets = app.getSharedPreferences("widgets", 0)
+        val settings = app.getSharedPreferences("settings", 0)
+        val originalWidgets = widgets.all.toMap()
+        check(!settings.contains("last") && !settings.contains("student"))
+        val grant = ui.executeShellCommand("appwidget grantbind --package ${app.packageName} --user 0")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d44)
+        val widgetId = host.allocateAppWidgetId()
+        try {
+            assertTrue(manager.bindAppWidgetIdIfAllowed(widgetId, ComponentName(app, DaysWidget::class.java)))
+            widgets.edit().putString("id:$widgetId", "example:BEN").commit()
+
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                click("Offline-Demo ansehen", scrollDown = true)
+                waitForText { it.contains("Guthaben 24,50") }
+
+                // Open confirmation dialog, move app to background (CREATED), return -> old confirmation must be gone.
+                click("Bestellen · 3,90", exact = false, scrollDown = true)
+                waitForText { it == "Bestellen?" }
+                scenario.moveToState(Lifecycle.State.CREATED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                waitUntilGone("Bestellen?")
+                waitForText { it.startsWith("Bestellen · 3,90") }
+
+                // Repeat with STARTED (e.g. leaving foreground for WidgetSetup/overlay) -> old confirmation must be gone.
+                click("Bestellen · 3,90", exact = false, scrollDown = true)
+                waitForText { it == "Bestellen?" }
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                waitUntilGone("Bestellen?")
+                waitForText { it.startsWith("Bestellen · 3,90") }
+
+                // Open confirmation again and launch DaysWidget example intent -> clears dialog and switches to Ben.
+                click("Bestellen · 3,90", exact = false, scrollDown = true)
+                waitForText { it == "Bestellen?" }
+                app.startActivity(Intent(app, MainActivity::class.java)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                waitUntilGone("Bestellen?")
+                waitForText { it.contains("Guthaben 18,30") }
+
+                click("Demo beenden")
+                waitForText { it == "Offline-Demo ansehen" }
+            }
+        } finally {
+            host.deleteAppWidgetId(widgetId)
+            host.deleteHost()
+            widgets.edit().clear().commit()
+            originalWidgets.forEach { (k, v) ->
+                @Suppress("UNCHECKED_CAST")
+                when (v) {
+                    is String -> widgets.edit().putString(k, v).commit()
+                    is Set<*> -> widgets.edit().putStringSet(k, v as Set<String>).commit()
+                }
+            }
         }
     }
 }

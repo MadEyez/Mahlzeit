@@ -68,7 +68,7 @@ fun Week.archive(first: LocalDate) = copy(balance = null, meals = meals.mapNotNu
 suspend fun importArchive(
     first: LocalDate, current: LocalDate, stopped: () -> Boolean,
     completed: (LocalDate) -> Boolean, read: suspend (LocalDate) -> Week,
-    progress: (Int, Int) -> Unit, persist: suspend (LocalDate, Week) -> Unit
+    progress: suspend (Int, Int) -> Unit, persist: suspend (LocalDate, Week) -> Unit
 ): Int {
     val starts = archiveWeeks(first, current)
     var added = 0

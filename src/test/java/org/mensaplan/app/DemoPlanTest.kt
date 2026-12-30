@@ -1,6 +1,7 @@
 package org.mensaplan.app
 
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -9,6 +10,36 @@ class DemoPlanTest {
     private val parent = PlanAccess(false)
     private val start = DemoPlan.currentStart
     private val original = requireNotNull(demo.week(start))
+
+    @Test fun importCanPauseResumeAndNeverWritesToAnotherDemoAccount() = runBlocking {
+        val first = DemoPlan.importStart
+        val second = first.plusWeeks(1)
+        val ben = DemoPlan(DemoAccount.BEN)
+        val steps = mutableListOf<Int>()
+        suspend fun load() = demo.importExamples(first, { steps.size == 1 }) { done, total ->
+            assertEquals(2, total)
+            steps.add(done)
+        }
+        assertEquals(1, load())
+        assertNull(demo.week(first))
+        assertNotNull(demo.week(second))
+        steps.clear()
+        assertEquals(1, load())
+        assertEquals(listOf(2), steps)
+        assertEquals(0, demo.importExamples(first, { false }) { _, _ -> fail() })
+        assertEquals(6, demo.dates.size)
+        assertNull(ben.week(second))
+        assertEquals(1, ben.importExamples(second, { false }) { _, _ -> })
+        assertNull(ben.week(first))
+        assertNull(DemoPlan(DemoAccount.MIA).week(first))
+        for (date in listOf(first, second)) {
+            val imported = requireNotNull(demo.week(date))
+            assertNull(imported.balance)
+            assertTrue(imported.meals.any { it.delivered })
+            assertTrue(imported.meals.all { !it.open && demo.submit(imported, it, parent) == null })
+        }
+        assertEquals(original.balance, demo.week(start)?.balance)
+    }
 
     @Test fun orderChangeCancelAndResetAcrossWeeks() {
         val day = start.plusDays(3).toString()

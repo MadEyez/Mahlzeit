@@ -6,7 +6,7 @@ Mahlzeit ist eine unabhängige, inoffizielle App für meinIBS.
 
 Die Demo benötigt keine Anmeldung und sendet keine Daten an meinIBS. Die Konten Mia und Ben, Beispielpläne, Buchungen, Preise, Guthaben, Archiv, Widget-Vorschau, Favoriten, Symbole, Filter, Demo-PIN, Berechtigungen und das in der Demo gewählte Design bleiben im Arbeitsspeicher. Zurücksetzen oder Beenden verwirft diese Änderungen. Die App merkt sich lokal, welche Anleitungen du geschlossen hast, auch die der Demo.
 
-Die Demo ändert weder den echten Schülermodus noch echte Konten oder Widgets. Sie registriert kein Widget-Konto. Ein aktiver Schülermodus auf dem Gerät beschränkt auch die Demo.
+Der simulierte Archivimport ergänzt nur das gewählte Demokonto. Die Demo ändert weder den echten Schülermodus noch echte Konten oder Widgets. Sie registriert kein Widget-Konto. Ein aktiver Schülermodus auf dem Gerät beschränkt auch die Demo.
 
 ## Datenübertragung
 
@@ -23,6 +23,8 @@ Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeiche
 Bei vorübergehenden Störungen bleiben die gespeicherten Zugangsdaten erhalten. Lehnt meinIBS die gespeicherten Zugangsdaten bei der Anmeldung ausdrücklich ab, entfernt die App sie für dieses Konto. Bei unvollständigen Antworten speichert die App im Wochenplan auch den bisherigen Abrufzeitpunkt übernommener Tage und kennzeichnet ungeklärte Änderungen.
 
 Für die Kontoauswahl der Widgets speichert die App lokale Kontokennungen als Hash und die Zuordnung zum jeweiligen Widget. Beim Entfernen eines Widgets wird seine Zuordnung gelöscht. Wer den Startbildschirm sieht, kann den Anzeigenamen, Gerichte, Symbole und den Bestellstatus lesen. Die App übergibt die Anzeige an den Android-Launcher. Das Widget selbst stellt keine Verbindung zu meinIBS her. Es zeigt keine Preise, Guthaben oder freien Portalhinweise. Im Schülermodus bleiben andere Konten ausgeblendet.
+
+Für ein Beispielwidget speichert die App nur die Auswahl Mia oder Ben zur Widget-ID. Es zeigt feste Beispieldaten, auch nach dem Ende der Demo. Änderungen aus der laufenden Demo werden nicht übernommen.
 
 Außerhalb der Demo gilt die Auswahl von Hell, Dunkel oder Systemstandard für alle Konten auf dem Gerät. Die App speichert die automatisch zugewiesene oder selbst gewählte Farbe und Form lokal unter dem Hash der Kontokennung. Beim Abmelden gibt sie die Kombination wieder frei.
 

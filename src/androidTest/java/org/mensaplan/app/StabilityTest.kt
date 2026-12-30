@@ -22,6 +22,7 @@ class StabilityTest {
     private val app = instrumentation.targetContext.applicationContext as Application
     private val settings = app.getSharedPreferences("settings", 0)
     private val widgets = app.getSharedPreferences("widgets", 0)
+    private val originalAppearance = settings.getString("appearance", null)
     private val originalAccounts = widgets.getStringSet("accounts", null)
     private val entries = app.getSharedPreferences("persistent-login-v1", 0)
     private val vault = LoginVault(app)
@@ -50,7 +51,8 @@ class StabilityTest {
     @After fun cleanUp() {
         if (!prepared) return
         entries.edit().remove(a).commit()
-        settings.edit().remove("last").remove("student").remove("studentPermissions").commit()
+        settings.edit().remove("last").remove("student").remove("studentPermissions")
+            .putString("appearance", originalAppearance).commit()
         widgets.edit().remove("id:201").remove("id:202").putStringSet("accounts", originalAccounts).commit()
         plans.values.forEach { it.edit().clear().commit() }
     }
@@ -797,6 +799,35 @@ class StabilityTest {
         }
     }
 
+    @Test fun demoImportResumesWithoutTouchingStoredPlansOrPortal() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val model = load()
+        val saved = plans.mapValues { it.value.all.toMap() }
+        val originalWidgets = widgets.all.toMap()
+        instrumentation.runOnMainSync {
+            model.demoMode()
+            model.importDemoWeeks(DemoPlan.importStart)
+            model.stop = true
+        }
+        awaitIdle(model)
+        assertTrue(model.notice.startsWith("Import angehalten"))
+        assertEquals(5, model.dates().size)
+        instrumentation.runOnMainSync { model.importDemoWeeks(DemoPlan.importStart) }
+        awaitIdle(model)
+        assertEquals(6, model.dates().size)
+        instrumentation.runOnMainSync {
+            model.resetDemo()
+            model.importDemoWeeks(DemoPlan.currentStart)
+        }
+        assertFalse(model.busy)
+        assertEquals(4, model.dates().size)
+        instrumentation.runOnMainSync { model.exitDemo() }
+        assertEquals(saved, plans.mapValues { it.value.all })
+        assertEquals(originalWidgets, widgets.all)
+        assertTrue(requests.isEmpty())
+    }
+
     @Test fun demoArchiveAndWidgetPreviewNeverRegisterOrAlterRealWidgets() {
         vault.remove(name)
         settings.edit().putBoolean("student", false).commit()
@@ -853,7 +884,10 @@ class StabilityTest {
             assertTrue(model.demoWidgetDays(DemoAccount.BEN, wide = true).isEmpty())
             assertTrue(model.demoWidgetDays(DemoAccount.MIA, wide = true).values.none { it.toString().contains("€") })
 
-            instrumentation.runOnMainSync { model.importFrom(older.minusWeeks(4)) }
+            instrumentation.runOnMainSync {
+                model.importFrom(older.minusWeeks(4))
+                model.importDemoWeeks(DemoPlan.importStart)
+            }
             awaitIdle(model)
             assertEquals(4, model.dates().size)
 
@@ -870,5 +904,149 @@ class StabilityTest {
             app.releaseAccent(a, false)
             app.releaseAccent(b, false)
         }
+    }
+
+    @Test fun exampleWidgetOpensDemoOnFreshInstallAndRespectsStudentModeInsideDemo() {
+        vault.remove(name)
+        settings.edit().remove("last").remove("student").commit()
+        widgets.edit().remove("accounts")
+            .putString("id:201", "example:BEN")
+            .putString("id:202", "example:MIA").commit()
+        val model = load()
+        assertTrue(model.loginScreen)
+        assertEquals(DemoAccount.BEN, app.exampleWidget(201))
+        runBlocking(Dispatchers.Main) { model.openWidget(201) }
+        assertTrue(model.sample)
+        assertEquals(DemoAccount.BEN, model.demoAccount)
+        assertNull(model.reconfigureWidget)
+        assertTrue(requests.isEmpty())
+
+        val demoMeal = model.week!!.day(DemoPlan.widgetDate.toString()).first()
+        runBlocking(Dispatchers.Main) {
+            model.confirm = demoMeal
+            model.openWidget(202)
+        }
+        assertEquals(DemoAccount.MIA, model.demoAccount)
+        assertNull(model.confirm)
+        assertNull(model.reconfigureWidget)
+
+        var pinError: String? = "unset"
+        runBlocking(Dispatchers.Main) {
+            model.verifyStudentPin("12345", "12345", false) { pinError = it }
+        }
+        assertNull(pinError)
+        assertTrue(model.student)
+        runBlocking(Dispatchers.Main) { model.openWidget(201) }
+        assertEquals(DemoAccount.MIA, model.demoAccount)
+        assertTrue(model.student)
+        assertNull(model.confirm)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun exampleWidgetPromptsReconfigureOnStoredOfflinePlanAfterColdStart() {
+        settings.edit().remove("student").commit()
+        vault.remove(name)
+        widgets.edit().putString("id:201", "example:BEN").commit()
+        PlanStore(app, a).save(Week(start.toString(), listOf(Meal(firstDay.toString(), "1", "Offline-Gericht", true))))
+        val model = load()
+        assertFalse(model.loginScreen)
+        assertNull(app.exampleWidget(201))
+        assertTrue(app.reconfigurableExampleWidget(201))
+
+        runBlocking(Dispatchers.Main) { model.openWidget(201) }
+        assertTrue(requests.isEmpty())
+        assertFalse(model.sample)
+        assertEquals(201, model.reconfigureWidget)
+        assertTrue(model.notice.isNotBlank())
+        assertNull(model.confirm)
+
+        instrumentation.runOnMainSync { model.dismissWidgetReconfigure(clearNotice = true) }
+        assertNull(model.reconfigureWidget)
+        assertEquals("Offline-Gericht", model.week?.meals?.single()?.title)
+    }
+
+    @Test fun exampleWidgetClearsPendingOrderChangeAndCancelConfirmationsAndPreservesSession() {
+        settings.edit().remove("student").commit()
+        widgets.edit().putString("id:201", "example:MIA").commit()
+        val multiActionPlan = """{"orderPlaceholder":[
+            {"serviceDay":"$firstDay","menuLine":"MENU_1","menuName":"Essen Gebucht","mealType":"LUNCH",
+             "orderPlaced":true,"quantity":1,"disableRemoval":false,"disableOrdering":false},
+            {"serviceDay":"$firstDay","menuLine":"MENU_2","menuName":"Essen Alternative","mealType":"LUNCH",
+             "orderPlaced":false,"quantity":0,"disableRemoval":false,"disableOrdering":false},
+            {"serviceDay":"${firstDay.plusDays(1)}","menuLine":"MENU_1","menuName":"Essen Offen","mealType":"LUNCH",
+             "orderPlaced":false,"quantity":0,"disableRemoval":false,"disableOrdering":false}
+        ]}"""
+        respond(auth)
+        respond(multiActionPlan)
+        val model = load()
+        assertTrue(model.live)
+        assertNull(app.exampleWidget(201))
+        assertTrue(app.reconfigurableExampleWidget(201))
+
+        val day0 = model.week!!.day(firstDay.toString())
+        val cancelTarget = day0.single { it.line == "MENU_1" }
+        val changeTarget = day0.single { it.line == "MENU_2" }
+        val orderTarget = model.week!!.day(firstDay.plusDays(1).toString()).single()
+        assertEquals(BookingAction.CANCEL, model.allowedAction(cancelTarget))
+        assertEquals(BookingAction.CHANGE, model.allowedAction(changeTarget))
+        assertEquals(BookingAction.ORDER, model.allowedAction(orderTarget))
+
+        val before = requests.size
+        for ((target, expected) in listOf(
+            orderTarget to BookingAction.ORDER,
+            changeTarget to BookingAction.CHANGE,
+            cancelTarget to BookingAction.CANCEL
+        )) {
+            assertEquals(expected, model.allowedAction(target))
+            runBlocking(Dispatchers.Main) {
+                model.confirm = target
+                model.openWidget(201)
+            }
+            assertNull("Confirmation must be cleared for $expected", model.confirm)
+            assertEquals(201, model.reconfigureWidget)
+            assertTrue(model.notice.isNotBlank())
+            assertNull("No live action may remain confirmable while reconfigure prompt is open", model.allowedAction(target))
+            assertTrue(model.online)
+            assertEquals(name, model.user)
+            instrumentation.runOnMainSync {
+                model.confirm = target
+                model.submit()
+            }
+            assertEquals(before, requests.size)
+            assertTrue(requests.none { it.contains("_order/") })
+            instrumentation.runOnMainSync { model.dismissWidgetReconfigure(clearNotice = true) }
+        }
+        assertTrue(model.live)
+        assertEquals(name, model.user)
+        assertEquals(BookingAction.CANCEL, model.allowedAction(cancelTarget))
+    }
+
+    @Test fun exampleWidgetIsBlockedInDeviceStudentModeAndClearsPendingConfirmation() {
+        widgets.edit().putString("id:201", "example:BEN").commit()
+        respond(auth)
+        respond(plan())
+        val model = load()
+        assertNull(app.exampleWidget(201))
+        assertNull(app.widgetAccount(201))
+        assertFalse(app.reconfigurableExampleWidget(201))
+
+        instrumentation.runOnMainSync { model.savePermissions(setOf(StudentPermission.CANCEL)) }
+        awaitIdle(model)
+        val target = model.week!!.day(firstDay.toString()).single()
+        assertEquals(BookingAction.CANCEL, model.allowedAction(target))
+
+        val before = requests.size
+        runBlocking(Dispatchers.Main) {
+            model.confirm = target
+            model.lockStudentAccess()
+            model.openWidget(201)
+        }
+        assertNull(model.confirm)
+        assertNull(model.reconfigureWidget)
+        assertTrue(model.student)
+        assertFalse(model.sample)
+        assertEquals(a, model.account)
+        assertEquals(before, requests.size)
+        assertTrue(requests.none { it.contains("_order/") })
     }
 }

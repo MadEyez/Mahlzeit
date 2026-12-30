@@ -57,7 +57,7 @@ internal fun StudentPinDialog(
                     accountAccess && vm.sample -> "Gib die Demo-PIN ein, um den Demo-Schülermodus zu öffnen."
                     accountAccess -> "Gib die PIN ein, um das Kontomenü zu öffnen."
                     vm.sample -> "Gilt nur in der Offline-Demo (Mia und Ben). Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
-                    else -> "Gilt für alle Konten. Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
+                    else -> "Gilt für alle Konten in dieser Installation. Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
                 })
                 if (create) Text(if (vm.sample)
                     "Lege eine temporäre fünfstellige Demo-PIN fest. Sie wird beim Beenden der Demo gelöscht."
@@ -99,7 +99,7 @@ internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(if (vm.sample) "Die neue fünfstellige Demo-PIN gilt nur in der Offline-Demo und verändert keine Geräte-PIN."
-                    else "Die neue fünfstellige PIN gilt für alle Konten auf diesem Gerät.")
+                    else "Die neue fünfstellige PIN gilt für alle Konten in dieser Installation.")
                 PinField("Bisherige PIN", current) { current = it; error = null }
                 PinField("Neue PIN", replacement) { replacement = it; error = null }
                 PinField("Neue PIN wiederholen", confirmation) { confirmation = it; error = null }

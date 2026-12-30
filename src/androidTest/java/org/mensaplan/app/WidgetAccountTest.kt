@@ -327,4 +327,260 @@ class WidgetAccountTest {
             host.deleteHost()
         }
     }
+
+    @Test fun reconfigureExampleWidgetRendersCleanlyAndFollowsAccountAndStudentState() {
+        val date = today()
+        val days = mapOf(date to WidgetDay("Beispielwidget", "Konto wählen", reconfigure = true))
+        val previousAppearance = settings.getString("appearance", null)
+        val originalAccounts = widgets.getStringSet("accounts", null)
+        check(!settings.contains("last") && !settings.contains("student"))
+        val manager = AppWidgetManager.getInstance(app)
+        val grant = instrumentation.uiAutomation.executeShellCommand(
+            "appwidget grantbind --package ${app.packageName} --user 0"
+        )
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d3a)
+        val allocated = mutableListOf<Int>()
+        val account = accountId("widget-reconfigure-test")
+        try {
+            for (appearance in listOf(Appearance.DARK, Appearance.LIGHT)) {
+                settings.edit().putString("appearance", appearance.name).commit()
+                runBlocking(Dispatchers.Main) {
+                    fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(
+                        (dp * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+                    for (width in listOf(110, 140, 240, 324)) for (height in listOf(58, 85, 136, 194, 220)) {
+                        val view = app.widgetLayout(205, "Mahlzeit", days, height, null, width, reconfigure = true)
+                            .apply(app, FrameLayout(app))
+                        view.measure(exact(width), exact(height))
+                        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                        val cell = view.findViewById<ViewGroup>(R.id.widget_days).getChildAt(0)
+                        for ((viewId, expected) in listOf(
+                            R.id.widget_date to "Demo beendet",
+                            R.id.widget_meal to "Beispielwidget",
+                            R.id.widget_status to "Konto wählen"
+                        )) {
+                            val label = cell.findViewById<TextView>(viewId)
+                            assertEquals(expected, label.text.toString())
+                            assertTrue("$width × $height · $expected", label.height > 0)
+                            assertEquals("$width × $height · $expected", 0,
+                                label.layout.getEllipsisCount(label.lineCount - 1))
+                        }
+                    }
+                }
+            }
+
+            widgets.edit().remove("accounts").commit()
+            for (provider in listOf(TodayWidget::class.java, DaysWidget::class.java)) {
+                val id = host.allocateAppWidgetId()
+                allocated += id
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, provider)))
+                widgets.edit().putString("id:$id", "example:MIA").commit()
+                assertEquals(DemoAccount.MIA, app.exampleWidget(id))
+                assertFalse(app.reconfigurableExampleWidget(id))
+            }
+
+            settings.edit().putString("last", account).commit()
+            widgets.edit().putStringSet("accounts", setOf(account)).commit()
+            for (id in allocated) {
+                assertNull(app.exampleWidget(id))
+                assertTrue(app.reconfigurableExampleWidget(id))
+            }
+            app.refreshWidgets()
+            val waitReconfigure = SystemClock.elapsedRealtime() + 5_000L
+            while (SystemClock.elapsedRealtime() < waitReconfigure) {
+                var ready = true
+                runBlocking(Dispatchers.Main) {
+                    for (id in allocated) {
+                        val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                        val dateText = view.findViewById<TextView>(R.id.widget_date)?.text?.toString().orEmpty()
+                        val mealText = view.findViewById<TextView>(R.id.widget_meal)?.text?.toString().orEmpty()
+                        val statusText = view.findViewById<TextView>(R.id.widget_status)?.text?.toString().orEmpty()
+                        if (dateText != "Demo beendet" || mealText != "Beispielwidget" || statusText != "Konto wählen") {
+                            ready = false
+                        }
+                    }
+                }
+                if (ready) break
+                SystemClock.sleep(100)
+            }
+            runBlocking(Dispatchers.Main) {
+                for (id in allocated) {
+                    val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                    assertEquals("Demo beendet", view.findViewById<TextView>(R.id.widget_date).text.toString())
+                    assertEquals("Beispielwidget", view.findViewById<TextView>(R.id.widget_meal).text.toString())
+                    assertEquals("Konto wählen", view.findViewById<TextView>(R.id.widget_status).text.toString())
+                }
+            }
+
+            settings.edit().putBoolean("student", true).commit()
+            for (id in allocated) {
+                assertNull(app.exampleWidget(id))
+                assertFalse(app.reconfigurableExampleWidget(id))
+            }
+            app.refreshWidgets()
+            val waitStudent = SystemClock.elapsedRealtime() + 5_000L
+            while (SystemClock.elapsedRealtime() < waitStudent) {
+                var ready = true
+                runBlocking(Dispatchers.Main) {
+                    for (id in allocated) {
+                        val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                        val mealText = view.findViewById<TextView>(R.id.widget_meal)?.text?.toString().orEmpty()
+                        if (mealText != "Konto nicht aktiv") ready = false
+                    }
+                }
+                if (ready) break
+                SystemClock.sleep(100)
+            }
+            runBlocking(Dispatchers.Main) {
+                for (id in allocated) {
+                    val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                    assertEquals("Konto nicht aktiv", view.findViewById<TextView>(R.id.widget_meal).text.toString())
+                    assertEquals("App öffnen", view.findViewById<TextView>(R.id.widget_status).text.toString())
+                }
+            }
+        } finally {
+            allocated.forEach { id ->
+                host.deleteAppWidgetId(id)
+                widgets.edit().remove("id:$id").commit()
+            }
+            host.deleteHost()
+            settings.edit().putString("appearance", previousAppearance).remove("last").remove("student").commit()
+            widgets.edit().putStringSet("accounts", originalAccounts).commit()
+            PlanStore(app, account).clear()
+            app.releaseAccent(account, false)
+        }
+    }
+
+    @Test fun bothWidgetSizesReflectLoginAccountSwitchAndStudentLockTransitions() {
+        val originalAccounts = widgets.getStringSet("accounts", null)
+        check(!settings.contains("last") && !settings.contains("student"))
+        val manager = AppWidgetManager.getInstance(app)
+        val grant = instrumentation.uiAutomation.executeShellCommand(
+            "appwidget grantbind --package ${app.packageName} --user 0"
+        )
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
+        val host = AppWidgetHost(app, 0x4d3b)
+        val allocated = mutableListOf<Int>()
+        val accountA = accountId("widget-transition-a")
+        val accountB = accountId("widget-transition-b")
+        val todayDate = today()
+        val tomorrowDate = todayDate.plusDays(1)
+        val now = System.currentTimeMillis()
+        fun saveAccountPlan(id: String, alias: String, todayMeal: String, tomorrowMeal: String) {
+            val store = PlanStore(app, id)
+            store.put("alias", alias)
+            val m1 = Meal(todayDate.toString(), "1", todayMeal, true, price = "4,90 €")
+            val m2 = Meal(tomorrowDate.toString(), "1", tomorrowMeal, true, price = "5,10 €")
+            val monToday = monday(todayDate)
+            val monTomorrow = monday(tomorrowDate)
+            if (monToday == monTomorrow) {
+                store.save(Week(monToday.toString(), listOf(m1, m2), "22,00 €", now))
+            } else {
+                store.save(Week(monToday.toString(), listOf(m1), "22,00 €", now))
+                store.save(Week(monTomorrow.toString(), listOf(m2), "22,00 €", now))
+            }
+        }
+        fun allText(view: View): List<String> = buildList {
+            if (view is TextView) add(view.text.toString())
+            if (view is ViewGroup) for (i in 0 until view.childCount) addAll(allText(view.getChildAt(i)))
+        }
+        fun awaitWidgetTexts(checks: Map<Int, (List<String>) -> Boolean>) {
+            val deadline = SystemClock.elapsedRealtime() + 6_000L
+            var lastSnapshot: Map<Int, List<String>> = emptyMap()
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val snapshot = mutableMapOf<Int, List<String>>()
+                runBlocking(Dispatchers.Main) {
+                    for (id in checks.keys) {
+                        val view = host.createView(app, id, manager.getAppWidgetInfo(id))
+                        snapshot[id] = allText(view)
+                    }
+                }
+                lastSnapshot = snapshot
+                if (checks.all { (id, predicate) -> predicate(snapshot.getValue(id)) }) return
+                SystemClock.sleep(100)
+            }
+            fail("Widget transition mismatch: $lastSnapshot")
+        }
+        fun bind(provider: Class<out PlanWidget>, selection: String): Int {
+            val id = host.allocateAppWidgetId()
+            allocated += id
+            assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, provider)))
+            widgets.edit().putString("id:$id", selection).commit()
+            return id
+        }
+        try {
+            saveAccountPlan(accountA, "Konto Eins", "Tomatensuppe", "Käsespätzle")
+            saveAccountPlan(accountB, "Konto Zwei", "Gulasch", "Pfannkuchen")
+
+            // 1. Before login: example widgets in both sizes render demo data.
+            widgets.edit().remove("accounts").commit()
+            val exToday = bind(TodayWidget::class.java, "example:MIA")
+            val exDays = bind(DaysWidget::class.java, "example:BEN")
+            app.refreshWidgets()
+            awaitWidgetTexts(mapOf(
+                exToday to { texts -> "Mia" in texts && texts.any { it.startsWith("Demo") } && texts.none { "€" in it } },
+                exDays to { texts -> "Ben" in texts && texts.any { it.startsWith("Demo") } && texts.none { "€" in it } }
+            ))
+
+            // 2. After login with Account A: examples turn into reconfigure prompts; Account A renders in both sizes.
+            val aToday = bind(TodayWidget::class.java, accountA)
+            val aDays = bind(DaysWidget::class.java, accountA)
+            settings.edit().putString("last", accountA).commit()
+            widgets.edit().putStringSet("accounts", setOf(accountA)).commit()
+            app.refreshWidgets()
+            awaitWidgetTexts(mapOf(
+                exToday to { texts -> "Demo beendet" in texts && "Beispielwidget" in texts && "Konto wählen" in texts },
+                exDays to { texts -> "Demo beendet" in texts && "Beispielwidget" in texts && "Konto wählen" in texts },
+                aToday to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts && texts.none { "€" in it } },
+                aDays to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts && "Käsespätzle" in texts && texts.none { "€" in it } }
+            ))
+
+            // 3. Account switch to Account B (both accounts present in parent mode): all 4 account widgets show their own plan.
+            val bToday = bind(TodayWidget::class.java, accountB)
+            val bDays = bind(DaysWidget::class.java, accountB)
+            settings.edit().putString("last", accountB).commit()
+            widgets.edit().putStringSet("accounts", setOf(accountA, accountB)).commit()
+            app.refreshWidgets()
+            awaitWidgetTexts(mapOf(
+                aToday to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts && texts.none { "€" in it } },
+                aDays to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts && "Käsespätzle" in texts && texts.none { "€" in it } },
+                bToday to { texts -> "Konto Zwei" in texts && "Gulasch" in texts && texts.none { "€" in it } },
+                bDays to { texts -> "Konto Zwei" in texts && "Gulasch" in texts && "Pfannkuchen" in texts && texts.none { "€" in it } }
+            ))
+
+            // 4. Student lock enabled on active Account B: Account B stays visible in both sizes; Account A & examples lock.
+            settings.edit().putBoolean("student", true).commit()
+            app.refreshWidgets()
+            awaitWidgetTexts(mapOf(
+                bToday to { texts -> "Konto Zwei" in texts && "Gulasch" in texts && texts.none { "€" in it } },
+                bDays to { texts -> "Konto Zwei" in texts && "Gulasch" in texts && "Pfannkuchen" in texts && texts.none { "€" in it } },
+                aToday to { texts -> "Konto nicht aktiv" in texts && "App öffnen" in texts && "Tomatensuppe" !in texts },
+                aDays to { texts -> "Konto nicht aktiv" in texts && "App öffnen" in texts && "Tomatensuppe" !in texts && "Käsespätzle" !in texts },
+                exToday to { texts -> "Konto nicht aktiv" in texts && "App öffnen" in texts },
+                exDays to { texts -> "Konto nicht aktiv" in texts && "App öffnen" in texts }
+            ))
+
+            // 5. Student lock lifted: Account A widgets and example reconfigure prompts recover in both sizes.
+            settings.edit().putBoolean("student", false).commit()
+            app.refreshWidgets()
+            awaitWidgetTexts(mapOf(
+                aToday to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts },
+                aDays to { texts -> "Konto Eins" in texts && "Tomatensuppe" in texts && "Käsespätzle" in texts },
+                exToday to { texts -> "Demo beendet" in texts && "Beispielwidget" in texts && "Konto wählen" in texts },
+                exDays to { texts -> "Demo beendet" in texts && "Beispielwidget" in texts && "Konto wählen" in texts }
+            ))
+        } finally {
+            allocated.forEach { id ->
+                host.deleteAppWidgetId(id)
+                widgets.edit().remove("id:$id").commit()
+            }
+            host.deleteHost()
+            settings.edit().remove("last").remove("student").commit()
+            widgets.edit().putStringSet("accounts", originalAccounts).commit()
+            PlanStore(app, accountA).clear()
+            PlanStore(app, accountB).clear()
+            app.releaseAccent(accountA, false)
+            app.releaseAccent(accountB, false)
+        }
+    }
 }
