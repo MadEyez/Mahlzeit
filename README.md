@@ -27,7 +27,22 @@ Mahlzeit ist eine **unabhängige, inoffizielle App** für Schulen, die meinIBS n
 
 ## Installation
 
-**F-Droid** ist ein freier App-Store, der dich über Updates informiert. Du brauchst kein Google-Konto. Auf **GitHub** findest du die signierte APK unter „Assets“ bei der neuesten Veröffentlichung. Beide Wege funktionieren ohne Play Store.
+Du kannst Mahlzeit über **F-Droid** installieren oder die signierte APK bei der neuesten Veröffentlichung auf **GitHub** unter „Assets“ herunterladen. Beide Wege funktionieren ohne Google Play Store.
+
+<details>
+<summary><strong>Was ist F-Droid und warum brauche ich keinen Play Store?</strong></summary>
+
+F-Droid ist ein unabhängiger App-Store für Android. Du kannst Mahlzeit dort direkt installieren und wirst über Updates informiert. Dafür brauchst du weder ein Google-Konto noch ein Konto bei F-Droid. Für echte Bestellungen brauchst du weiterhin den meinIBS-Zugang deiner Einrichtung.
+
+Im offiziellen F-Droid-Katalog findest du ausschließlich freie, quelloffene Apps. Die Auswahl ist kleiner als im Google Play Store. Neue Versionen können etwas später erscheinen als auf GitHub.
+
+Wenn du mehr über F-Droid erfahren möchtest, findest du hier unabhängige Informationen.
+
+- [Verbraucherzentrale – Apps und Datenschutz](https://www.verbraucherzentrale.de/wissen/digitale-welt/mobilfunk-und-festnetz/apps-und-datenschutz-so-schuetzen-sie-ihre-persoenlichen-daten-6431)
+- [Silver Tipps – F-Droid einfach erklärt](https://www.silver-tipps.de/f-droid-freie-apps-fuer-android-smartphones/)
+- [Mobilsicher – F-Droid im Vergleich zum Play Store](https://mobilsicher.de/ratgeber/verbraucherfreundlich-f-droid) (Stand Januar 2024)
+
+</details>
 
 <details>
 <summary><strong>Über F-Droid installieren</strong> · Schritt für Schritt</summary>
@@ -37,7 +52,7 @@ Mahlzeit ist eine **unabhängige, inoffizielle App** für Schulen, die meinIBS n
 3. Starte F-Droid und warte, bis der Katalog geladen ist. Suche nach **Mahlzeit** für meinIBS oder öffne den [Eintrag von Mahlzeit](https://f-droid.org/de/packages/org.mensaplan.app/).
 4. Tippe in F-Droid auf **Installieren**. Falls Android nachfragt, erlaube F-Droid, Apps zu installieren. Dafür braucht F-Droid eine eigene Freigabe.
 
-F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen musst du sie bestätigen. Neue Versionen erscheinen manchmal später als auf GitHub.
+F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen musst du sie bestätigen.
 
 </details>
 
@@ -172,9 +187,11 @@ Mahlzeit gibt es nur für Android. Öffne das meinIBS-Portal deiner Einrichtung 
 
 ## Projekt und Kontakt
 
-[MadEyez](https://github.com/MadEyez) entwickelt Mahlzeit als privates Open-Source-Projekt, damit Familien auch bei mehreren Kindern den Überblick über das Schulessen behalten. Die App ist unabhängig von meinIBS, Schulen und Caterern. Bei Fragen zu deinem Konto, der Abrechnung oder dem Essen hilft dir deine Einrichtung.
+Ich entwickle Mahlzeit als privates Open-Source-Projekt, damit du auch bei mehreren Kindern den Überblick über das Schulessen behältst. Auf GitHub findest du mich als [MadEyez](https://github.com/MadEyez).
 
-Fragen zur App oder einen Fehler gefunden? [GitHub Issues öffnen](https://github.com/MadEyez/mensaplan-android/issues). Beiträge sind öffentlich. Bitte lass Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
+Mahlzeit ist unabhängig von meinIBS, Schulen und Caterern. Bei Fragen zu deinem Konto, der Abrechnung oder dem Essen hilft dir deine Einrichtung.
+
+Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub Issues](https://github.com/MadEyez/mensaplan-android/issues). Beiträge sind öffentlich. Bitte lass Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
 
 ## Teilen
 
