@@ -129,7 +129,7 @@ Neue Versionen erscheinen zuerst auf GitHub. Bis F-Droid sie bereitstellt, könn
 </details>
 
 <details>
-<summary><strong>Android zeigt eine Warnung. Was soll ich tun?</strong></summary>
+<summary>Android zeigt eine Warnung. Was soll ich tun?</summary>
 
 Prüfe, ob du die Datei selbst von [F-Droid](https://f-droid.org/de/) oder den [Mahlzeit-Releases auf GitHub](https://github.com/MadEyez/mensaplan-android/releases/latest) geladen hast. Wenn du unsicher bist, brich ab. **Warnt Play Protect ausdrücklich vor einer schädlichen App, brich die Installation ab und lass den Schutz eingeschaltet.** [Mehr zu Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
 
