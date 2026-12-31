@@ -1,3 +1,5 @@
+Widgets now show only ordered meals. If you haven’t ordered, they show “Keine Bestellung”.
+
 Import two more weeks of archived menus for each demo account, Mia and Ben. You can pause and resume the import. Try both home screen widgets with sample data without signing in.
 
 Read the privacy policy offline before signing in or from the weekly menu. Opening the app from a widget dismisses pending confirmation dialogs. Mahlzeit now targets Android 17 and still supports Android 8.0 and later.
