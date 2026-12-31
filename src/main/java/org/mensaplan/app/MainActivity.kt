@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -465,8 +466,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.End) {
                             page?.let {
-                                val liveStamp = (vm.sample && !DemoPlan.isArchive(start)) || (active && vm.live)
-                                Text(planTime(it.stamp, liveStamp), Modifier.weight(1f, fill = false),
+                                Text(planTime(it.stamp, vm.compactWeekTime(start, active)), Modifier.weight(1f, fill = false),
                                     textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontFamily = planFont, style = MaterialTheme.typography.bodySmall)
                             }
@@ -534,7 +534,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                                     if (choosingMeal) Text("Heute gibt’s · " + day.label("dd.MM."), style = layout.weekday)
                                     todayMeals.forEachIndexed { index, meal ->
                                         if (index > 0) HorizontalDivider(color = Color.White.copy(alpha = .3f))
-                                        Dish(vm, plan, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                        Dish(vm, plan, meal, source,
                                             active, tour, showPrices, index, layout, todayCard = true)
                                     }
                                     messages.forEach { Text(it) }
@@ -572,7 +572,7 @@ private fun Plan(vm: PlanModel, guide: Tour, layout: PlanLayout) {
                                             meal.delivered -> "Essen geliefert"
                                             else -> "Essen gebucht"
                                         })
-                                        else Dish(vm, plan, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                        else Dish(vm, plan, meal, source,
                                             active, tour, showPrices, position - offset + index, layout)
                                     }
                                 }
@@ -872,10 +872,10 @@ private fun Import(vm: PlanModel) {
         dismissButton = { TextButton(vm::skip) { Text("Später") } })
 }
 
-private fun planTime(stamp: Long, live: Boolean): String {
+private fun planTime(stamp: Long, compact: Boolean): String {
     if (stamp <= 0) return "Stand unbekannt"
     val time = Instant.ofEpochMilli(stamp).atZone(berlin)
-    return if (live) time.format(DateTimeFormatter.ofPattern("dd.MM.\nHH:mm"))
+    return if (compact) time.format(DateTimeFormatter.ofPattern("dd.MM.\nHH:mm"))
     else "Gespeichert " + time.format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
 }
 
@@ -901,12 +901,14 @@ private fun PlanAgeWarning(page: Week, online: Boolean) {
 }
 
 @Composable
-private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean,
+internal fun Dish(vm: PlanModel, plan: Week, meal: Meal, source: Week?, active: Boolean, tour: Tour?, showPrices: Boolean,
     index: Int, layout: PlanLayout, todayCard: Boolean = false) {
     val ordered = meal.booked || meal.delivered
     val featured = todayCard && ordered
     val rating = vm.preference("rating:" + meal.key)
+    val original = source?.day(meal.date)?.singleOrNull { it.line == meal.line }
     val action = if (active && original != null) vm.allowedAction(original) else null
+    val slot = action ?: original?.let { vm.actionPlaceholder(source, it, active) }
     val dark = LocalDark.current
     val stacked = featured && layout.stackMeal
     val picture: @Composable () -> Unit = {
@@ -984,20 +986,29 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
         }
     }
     val actionButton: @Composable () -> Unit = {
-        if (action != null) {
-            Surface(onClick = {
-                if (original != null && vm.allowedAction(original) == action) {
-                    vm.confirm = original
-                }
-            }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
-                enabled = !vm.busy, shape = CircleShape,
-                color = if (todayCard) Color.White else MaterialTheme.colorScheme.primary,
-                contentColor = if (todayCard) vm.accent.colors(dark).today else MaterialTheme.colorScheme.onPrimary) {
+        if (slot != null) {
+            // Measure the exact label, including price, font scaling and line breaks in the FlowRow.
+            val label: @Composable () -> Unit = {
                 Box(Modifier.padding(horizontal = if (todayCard) layout.pillPadding else layout.inset,
-                    vertical = layout.pillVertical),
-                    contentAlignment = Alignment.Center) {
-                    Text(action.buttonLabel(price), style = layout.label, textAlign = TextAlign.Center)
+                    vertical = layout.pillVertical), contentAlignment = Alignment.Center) {
+                    Text(slot.buttonLabel(price), style = layout.label, textAlign = TextAlign.Center)
                 }
+            }
+            if (action == null) {
+                Box(Modifier.clearAndSetSemantics {}.minimumInteractiveComponentSize()
+                    .background(LocalContentColor.current.copy(alpha = .12f), CircleShape)) {
+                    CompositionLocalProvider(LocalContentColor provides Color.Transparent) { label() }
+                }
+            } else {
+                Surface(onClick = {
+                    if (original != null && vm.allowedAction(original) == action) {
+                        vm.confirm = original
+                    }
+                }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
+                    enabled = !vm.busy, shape = CircleShape,
+                    color = if (todayCard) Color.White else MaterialTheme.colorScheme.primary,
+                    contentColor = if (todayCard) vm.accent.colors(dark).today else MaterialTheme.colorScheme.onPrimary,
+                    content = label)
             }
         }
     }
@@ -1016,8 +1027,8 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
             Spacer(Modifier.height(layout.labelGap))
             description()
         }
-        if (ordered || action != null || price != null) {
-            Spacer(Modifier.height(if (action != null) layout.cardGap else layout.actionGap))
+        if (ordered || slot != null || price != null) {
+            Spacer(Modifier.height(if (slot != null) layout.cardGap else layout.actionGap))
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (ordered) {
@@ -1030,7 +1041,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                         .padding(horizontal = layout.pillPadding, vertical = layout.pillVertical),
                         style = layout.label,
                         color = if (uncertain) Mahlzeit.onOrange else Mahlzeit.onBooked)
-                } else if (price != null && action == null) {
+                } else if (price != null && slot == null) {
                     Text(price, Modifier.align(Alignment.CenterVertically), style = layout.label)
                 }
                 Spacer(Modifier.weight(1f))

@@ -126,6 +126,66 @@ class StabilityTest {
         assertTrue(requests.isEmpty())
     }
 
+    @Test fun weekTimeStaysCompactAcrossSwipeAndShowsSavedDataAfterFailure() {
+        respond(auth)
+        respond(plan())
+        val model = load()
+        val next = start.plusWeeks(1)
+        assertTrue(model.compactWeekTime(next, active = false))
+        respond(plan(includeNextDay = false).replace(firstDay.toString(), next.toString()))
+        instrumentation.runOnMainSync {
+            model.load(next)
+            assertFalse(model.live)
+            assertTrue(model.compactWeekTime(start, active = true))
+            assertTrue(model.compactWeekTime(next, active = false))
+        }
+        awaitIdle(model)
+        assertTrue(model.live)
+        assertEquals(next.toString(), model.week?.start)
+        assertTrue(model.compactWeekTime(next, active = true))
+
+        respond(code = 500)
+        instrumentation.runOnMainSync {
+            model.load(next)
+            assertFalse(model.live)
+            assertTrue(model.compactWeekTime(next, active = true))
+        }
+        awaitIdle(model)
+        assertFalse(model.compactWeekTime(next, active = true))
+        instrumentation.runOnMainSync { model.openArchive(start) }
+        awaitIdle(model)
+        assertFalse(model.compactWeekTime(start, active = true))
+    }
+
+    @Test fun cachedActionReservesSpaceOnlyDuringPreviewAndReload() {
+        respond(auth)
+        respond(plan(booked = false, includeNextDay = false))
+        val model = load()
+        val week = requireNotNull(model.week)
+        val meal = week.meals.single()
+        assertNull(model.actionPlaceholder(week, meal, active = false))
+        instrumentation.runOnMainSync { model.savePermissions(setOf(StudentPermission.ORDER)) }
+        awaitIdle(model)
+        assertEquals(BookingAction.ORDER, model.actionPlaceholder(week, meal, active = false))
+        assertNull(model.actionPlaceholder(week, meal, active = true))
+        assertEquals(BookingAction.ORDER, model.allowedAction(meal))
+
+        respond(code = 500)
+        instrumentation.runOnMainSync {
+            model.load(start)
+            assertTrue(model.busy)
+            assertNull(model.allowedAction(meal))
+            assertEquals(BookingAction.ORDER, model.actionPlaceholder(week, meal, active = true))
+        }
+        awaitIdle(model)
+        assertNull(model.actionPlaceholder(week, meal, active = true))
+        assertNull(model.allowedAction(meal))
+        respond(plan(booked = false, includeNextDay = false))
+        reload(model)
+        assertEquals(BookingAction.ORDER, model.allowedAction(meal))
+        assertNull(model.actionPlaceholder(week, meal, active = true))
+    }
+
     @Test fun technicalLoginFailureAndExpiredRenewedSessionAllowNextRead() {
         respond()
         val model = load()
@@ -222,6 +282,7 @@ class StabilityTest {
         cancelFirstDay(model)
         assertEquals(ChangeStatus.VERIFIED.message, model.notice)
         assertFalse(model.live)
+        assertFalse(model.compactWeekTime(start, active = true))
         val saved = Json.decodeFromString<Week>(plans.getValue(a).getString(weekKey, null)!!)
         assertEquals(saved, model.week)
         assertFalse(saved.day(firstDay.toString()).single().booked)
@@ -364,6 +425,7 @@ class StabilityTest {
     }
 
     @Test fun forgettingLoginKeepsTheOfflinePlanAndOtherAccountData() {
+        settings.edit().putBoolean("student", false).commit()
         respond(auth)
         respond(plan())
         val model = load()
@@ -379,12 +441,18 @@ class StabilityTest {
         assertSame(dates, model.dates())
         val offline = load()
         assertFalse(offline.online)
+        assertFalse(offline.compactWeekTime(start, active = true))
+        assertFalse(offline.compactWeekTime(start, active = false))
         assertEquals(model.week, offline.week)
         assertEquals("15", offline.preference("weekdays"))
         assertEquals("+", offline.preference("rating:test"))
         assertEquals("Bild A", PlanStore(app, a).preference("icon:test"))
         assertTrue(plans.getValue(b).all.isEmpty())
-        assertNull(offline.allowedAction(offline.week!!.meals.first()))
+        val cached = requireNotNull(offline.week)
+        val meal = cached.meals.first()
+        assertEquals(BookingAction.CANCEL, cached.action(meal))
+        assertNull(offline.allowedAction(meal))
+        assertNull(offline.actionPlaceholder(cached, meal, active = false))
     }
 
     @Test fun resumeAfterFailedReadSkipsTheStoredWeekAndRetainsItsBookedPlaceholder() {
@@ -649,6 +717,10 @@ class StabilityTest {
             val tuesday = first.plusDays(1).toString()
             val thursday = first.plusDays(3).toString()
             val (bookedTue, openTue) = model.week!!.day(tuesday)
+            val preview = requireNotNull(model.week)
+            assertNull(model.actionPlaceholder(preview, bookedTue, active = false))
+            assertEquals(BookingAction.CHANGE, model.actionPlaceholder(preview, openTue, active = false))
+            assertNull(model.actionPlaceholder(preview, preview.day(thursday).first(), active = false))
             assertNull(model.allowedAction(bookedTue))
             assertEquals(BookingAction.CHANGE, model.allowedAction(openTue))
             assertNull(model.allowedAction(model.week!!.day(thursday).first()))

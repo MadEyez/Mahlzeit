@@ -110,12 +110,29 @@ class PlanModel internal constructor(
         }
     }
 
-    internal fun allowedAction(target: Meal): BookingAction? {
+    private fun availableAction(source: Week, target: Meal): BookingAction? {
         if (reconfigureWidget != null) return null
-        val shown = week ?: return null
-        demo?.let { return it.action(shown, target, access) }
-        if (!online || !refreshed) return null
-        return access.action(shown, target)
+        demo?.let { return it.action(source, target, access) }
+        if (!online) return null
+        return access.action(source, target)
+    }
+
+    internal fun allowedAction(target: Meal): BookingAction? {
+        if (!sample && !refreshed) return null
+        return availableAction(week ?: return null, target)
+    }
+
+    // A preview or refresh keeps the actual timestamp in the same two-line layout.
+    // Only the final result determines whether we need the saved-data label.
+    internal fun compactWeekTime(start: LocalDate, active: Boolean): Boolean {
+        if (sample) return !DemoPlan.isArchive(start)
+        return online && (!active || loadingWeek != null || live)
+    }
+
+    // A cached page can predict button size, never authorize a booking.
+    internal fun actionPlaceholder(source: Week, target: Meal, active: Boolean): BookingAction? {
+        if (active && loadingWeek != source.start) return null
+        return availableAction(source, target)
     }
 
     internal fun lockStudentAccess() {
@@ -311,6 +328,7 @@ class PlanModel internal constructor(
         private set
     var week by mutableStateOf<Week?>(null)
         private set
+    private var loadingWeek by mutableStateOf<String?>(null)
     private var refreshed by mutableStateOf(false)
     val live get() = refreshed && week?.complete == true
     var busy by mutableStateOf(false)
@@ -473,6 +491,7 @@ class PlanModel internal constructor(
                 // A background read can renew the login and supply a new guest name.
                 revision++
                 progress = ""
+                loadingWeek = null
                 busy = false
                 if (!sample) {
                     if (online && user in users) {
@@ -687,6 +706,7 @@ class PlanModel internal constructor(
             return
         }
         refreshed = false
+        loadingWeek = start.toString()
         val local = week?.takeIf { it.start == start.toString() } ?: cached(start)
         if (local != null) week = local
         if (!online) {

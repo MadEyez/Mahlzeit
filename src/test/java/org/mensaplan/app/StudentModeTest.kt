@@ -41,6 +41,32 @@ class StudentModeTest {
         assertFalse(PlanAccess(true, setOf(StudentPermission.ICON)).allowsPreference("rating:Suppe"))
     }
 
+    @Test fun dateAndPortalRestrictionsApplyToEveryCombinationOfBookingRights() {
+        val date = LocalDate.of(2026, 12, 31)
+        val first = Meal(date.toString(), "1", "Suppe", false, open = true, quantity = 0)
+        val booked = first.copy(booked = true, quantity = 1)
+        val other = first.copy(line = "2", title = "Reis")
+        val ordered = Week(monday(date).toString(), listOf(booked, other))
+        val empty = ordered.copy(meals = listOf(first))
+        val cases = listOf(Triple(empty, first, BookingAction.ORDER),
+            Triple(ordered, other, BookingAction.CHANGE), Triple(ordered, booked, BookingAction.CANCEL))
+        for (mask in 0..7) {
+            val rights = BookingAction.entries.filter { mask and (1 shl it.ordinal) != 0 }
+                .map { it.permission }.toSet()
+            for (student in listOf(false, true)) for ((week, target, action) in cases) {
+                val access = PlanAccess(student, rights)
+                val expected = action.takeIf { !student || it.permission in rights }
+                assertEquals(expected, access.action(week, target, date.minusDays(1)))
+                assertEquals(expected, access.action(week, target, date))
+                assertNull(access.action(week, target, date.plusDays(1)))
+                val closed = target.copy(open = false)
+                assertNull(access.action(week.copy(meals = week.meals.map { if (it == target) closed else it }), closed, date))
+                assertNull(access.action(week.copy(savedDays = mapOf(target.date to 1L)), target, date))
+                assertNull(access.action(week.copy(uncertainDays = setOf(target.date)), target, date))
+            }
+        }
+    }
+
     @Test fun setupRequiresFiveMatchingDigits() {
         for (invalid in listOf("", "1234", "123456", "1234a", "1234 ", "１２３４５"))
             assertNotNull(checkPin(invalid, invalid, false, null))

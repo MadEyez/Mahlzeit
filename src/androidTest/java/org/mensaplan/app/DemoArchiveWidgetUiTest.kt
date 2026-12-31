@@ -16,7 +16,19 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import java.util.concurrent.ConcurrentHashMap
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -192,6 +204,51 @@ class DemoArchiveWidgetUiTest {
             waitForText { it == "Datenschutzerklärung für Mahlzeit" }
             click("Schließen")
             waitUntilGone("Datenschutzerklärung für Mahlzeit")
+        }
+    }
+
+    @Test fun swipePreviewAndActiveDishHaveIdenticalHeights() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            click("Offline-Demo ansehen", scrollDown = true)
+            waitForText { it.contains("Guthaben 24,50") }
+            val widths = listOf(320, 360)
+            val scales = listOf(1f, 1.6f)
+            val flags = listOf(false, true)
+            val expected = widths.size * scales.size * BookingAction.entries.size * flags.size * flags.size * flags.size
+            val heights = ConcurrentHashMap<String, Int>()
+            scenario.onActivity { activity ->
+                val model = ViewModelProvider(activity)[PlanModel::class.java]
+                val plan = requireNotNull(model.week)
+                val meals = BookingAction.entries.map { action ->
+                    plan.meals.first { model.allowedAction(it) == action }
+                }
+                activity.setContent {
+                    MahlzeitTheme(false, model.accent) {
+                        Box {
+                            for (width in widths) for (scale in scales) {
+                                val layout = PlanLayout(width.dp, 720.dp, scale)
+                                val density = Density(LocalDensity.current.density, scale)
+                                CompositionLocalProvider(LocalDensity provides density) {
+                                    for (meal in meals) for (prices in flags) for (today in flags) for (active in flags) {
+                                        val key = "$width/$scale/${meal.date}/${meal.line}/$prices/$today/$active"
+                                        Column(Modifier.requiredWidth(width.dp - layout.margin * 2 - layout.inset * 2)
+                                            .onSizeChanged { heights[key] = it.height }) {
+                                            Dish(model, plan, meal, plan, active, null, prices, 0, layout, todayCard = today)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val deadline = SystemClock.elapsedRealtime() + 5000
+            while (heights.size < expected && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(20)
+            assertEquals(expected, heights.size)
+            for ((key, height) in heights) if (key.endsWith("/true")) {
+                assertTrue(height > 0)
+                assertEquals(key, height, heights[key.removeSuffix("true") + "false"])
+            }
         }
     }
 
