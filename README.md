@@ -200,9 +200,10 @@ Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub
 
 ## Teilen
 
+Teile diese Anleitung über das Menü deines Browsers. Um sie auf einem anderen Gerät zu öffnen, scanne den QR-Code mit dessen Kamera.
+
 <p align="center">
-  <a href="https://github.com/MadEyez/Mahlzeit/blob/main/README.md"><img src="docs/readme/qr.svg" width="196" alt="QR-Code zur Installationsanleitung im GitHub-Repository"></a><br>
-  <a href="https://github.com/MadEyez/Mahlzeit/blob/main/README.md"><strong>Anleitung öffnen und Link weitergeben</strong></a> ·
+  <img src="docs/readme/qr.svg" width="196" alt="QR-Code zur Installationsanleitung für Mahlzeit"><br>
   <a href="docs/readme/qr.svg">QR-Code als SVG</a>
 </p>
 
