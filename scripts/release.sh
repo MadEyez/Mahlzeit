@@ -17,7 +17,7 @@ git show "$commit:build.gradle.kts" > "$work/gradle"
 version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$work/gradle")
 code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$work/gradle")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $code =~ ^[0-9]+$ ]]
-repo=MadEyez/mensaplan-android
+repo=MadEyez/Mahlzeit
 remote="https://github.com/$repo.git"
 tag="v$version"
 check_ci() {

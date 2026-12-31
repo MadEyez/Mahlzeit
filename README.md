@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://f-droid.org/de/packages/org.mensaplan.app/"><img src="docs/readme/f-droid.svg" width="248" alt="Mahlzeit auf F-Droid öffnen"></a>
-  <a href="https://github.com/MadEyez/mensaplan-android/releases/latest"><img src="docs/readme/github.svg" width="248" alt="Neueste Version mit APK auf GitHub öffnen"></a>
+  <a href="https://github.com/MadEyez/Mahlzeit/releases/latest"><img src="docs/readme/github.svg" width="248" alt="Neueste Version mit APK auf GitHub öffnen"></a>
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@ F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen 
 <details>
 <summary><strong>APK von GitHub installieren</strong> · Ohne weiteren App-Store</summary>
 
-1. Öffne die [neueste Veröffentlichung](https://github.com/MadEyez/mensaplan-android/releases/latest). Tippe unter **Assets** auf die Datei mit der Endung `.apk`. Der Dateiname beginnt mit `Mensaplan-`, weil die App früher Mensaplan hieß.
+1. Öffne die [neueste Veröffentlichung](https://github.com/MadEyez/Mahlzeit/releases/latest). Tippe unter **Assets** auf die Datei mit der Endung `.apk`. Der Dateiname beginnt mit `Mensaplan-`, weil die App früher Mensaplan hieß.
 2. Öffne die heruntergeladene Datei. Wenn Android nachfragt, erlaube dem Browser oder der Dateien-App die Installation aus dieser Quelle.
 3. Bestätige **Installieren** und entziehe der verwendeten App anschließend die Freigabe wieder.
 
@@ -136,7 +136,7 @@ Neue Versionen erscheinen zuerst auf GitHub. Bei F-Droid können deshalb noch Fu
 <details>
 <summary>Android zeigt eine Warnung. Was soll ich tun?</summary>
 
-Prüfe, ob du die Datei selbst von [F-Droid](https://f-droid.org/de/) oder den [Mahlzeit-Releases auf GitHub](https://github.com/MadEyez/mensaplan-android/releases/latest) geladen hast. Wenn du unsicher bist, brich ab. **Warnt Play Protect ausdrücklich vor einer schädlichen App, brich die Installation ab und lass den Schutz eingeschaltet.** [Mehr zu Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
+Prüfe, ob du die Datei selbst von [F-Droid](https://f-droid.org/de/) oder den [Mahlzeit-Releases auf GitHub](https://github.com/MadEyez/Mahlzeit/releases/latest) geladen hast. Wenn du unsicher bist, brich ab. **Warnt Play Protect ausdrücklich vor einer schädlichen App, brich die Installation ab und lass den Schutz eingeschaltet.** [Mehr zu Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
 
 „Aus dieser Quelle zulassen“ betrifft die Berechtigung zum Installieren. Du kannst sie für den Browser unter **Einstellungen → Apps → Spezieller App-Zugriff → Unbekannte Apps installieren** wieder ausschalten.
 
@@ -196,22 +196,22 @@ In der EU erlaubt Apple neben dem App Store [alternative App-Marktplätze](https
 
 Ich bin [MadEyez](https://github.com/MadEyez) und entwickle Mahlzeit als privates Open-Source-Projekt. Bei Fragen zu deinem Konto, zur Abrechnung oder zum Essen hilft dir deine Einrichtung.
 
-Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub Issues](https://github.com/MadEyez/mensaplan-android/issues). Beiträge sind öffentlich. Lass bitte Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
+Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub Issues](https://github.com/MadEyez/Mahlzeit/issues). Beiträge sind öffentlich. Lass bitte Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
 
 ## Teilen
 
 <p align="center">
-  <a href="https://github.com/MadEyez/mensaplan-android/blob/main/README.md"><img src="docs/readme/qr.svg" width="196" alt="QR-Code zur Installationsanleitung im GitHub-Repository"></a><br>
-  <a href="https://github.com/MadEyez/mensaplan-android/blob/main/README.md"><strong>Anleitung öffnen und Link weitergeben</strong></a> ·
+  <a href="https://github.com/MadEyez/Mahlzeit/blob/main/README.md"><img src="docs/readme/qr.svg" width="196" alt="QR-Code zur Installationsanleitung im GitHub-Repository"></a><br>
+  <a href="https://github.com/MadEyez/Mahlzeit/blob/main/README.md"><strong>Anleitung öffnen und Link weitergeben</strong></a> ·
   <a href="docs/readme/qr.svg">QR-Code als SVG</a>
 </p>
 
 ## Entwicklung
 
-[![Android CI](https://img.shields.io/github/actions/workflow/status/MadEyez/mensaplan-android/ci.yml?branch=main&event=push&label=Android%20CI)](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/MadEyez/mensaplan-android?label=GitHub)](https://github.com/MadEyez/mensaplan-android/releases/latest)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/MadEyez/Mahlzeit/ci.yml?branch=main&event=push&label=Android%20CI)](https://github.com/MadEyez/Mahlzeit/actions/workflows/ci.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/MadEyez/Mahlzeit?label=GitHub)](https://github.com/MadEyez/Mahlzeit/releases/latest)
 [![F-Droid](https://img.shields.io/f-droid/v/org.mensaplan.app?label=F-Droid)](https://f-droid.org/packages/org.mensaplan.app/)
-[![Lizenz](https://img.shields.io/github/license/MadEyez/mensaplan-android?label=Lizenz)](LICENSE)
+[![Lizenz](https://img.shields.io/github/license/MadEyez/Mahlzeit?label=Lizenz)](LICENSE)
 
 [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung und Tests](BUILD.md) · [Lizenz](LICENSE)
 

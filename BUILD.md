@@ -21,7 +21,7 @@ dass nur dieser Emulator verbunden ist. Dann die Tests ausführen.
 
 ## GitHub Actions
 
-[Android CI](https://github.com/MadEyez/mensaplan-android/actions/workflows/ci.yml)
+[Android CI](https://github.com/MadEyez/Mahlzeit/actions/workflows/ci.yml)
 führt bei jedem Push auf `main` und bei Pull Requests mit JDK 17 folgende Aufgaben aus.
 
 ```sh
@@ -61,7 +61,7 @@ Ohne Argument prüft `./scripts/release.sh` nur den Build. Mit `--sign` signiert
 es zusätzlich lokal und legt die APK unter `build/distributions/` ab.
 
 **`./scripts/release.sh --publish` signiert und veröffentlicht direkt auf
-GitHub** (MadEyez/mensaplan-android). Dafür müssen `KEYSTORE` und `ANDROID_HOME`
+GitHub** (MadEyez/Mahlzeit). Dafür müssen `KEYSTORE` und `ANDROID_HOME`
 gesetzt, curl installiert und die GitHub CLI mit Schreibzugriff angemeldet sein
 (`gh auth login --hostname github.com`). Das Schlüsselpasswort lokal eingeben.
 
