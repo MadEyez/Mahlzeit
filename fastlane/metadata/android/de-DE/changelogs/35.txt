@@ -1,0 +1,3 @@
+Importiere in der Offline-Demo für Mia und Ben je zwei weitere Archivwochen. Du kannst den Import anhalten und fortsetzen. Ohne Konto kannst du beide Widgets mit Beispieldaten auf dem Startbildschirm ausprobieren.
+
+Die Datenschutzerklärung ist vor der Anmeldung und im Wochenplan offline verfügbar. Beim Wechsel zu einem Widget schließt die App offene Bestätigungsdialoge. Mahlzeit ist auf Android 17 ausgerichtet und läuft weiter ab Android 8.0.

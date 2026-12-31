@@ -71,7 +71,16 @@ Bei einer Sicherheitswarnung lies vor dem Installieren die [Hinweise unter Hilfe
 
 ## Offline-Demo
 
-Tippe auf **Offline-Demo ansehen**. Ab Version 1.3.0 findest du die Schaltfläche über den Anmeldefeldern. Probiere mit Mia und Ben aus, wie du Essen bestellst, umbuchst oder stornierst. Dafür brauchst du weder Konto noch Internet. Die Demo sendet keine Bestellungen an deine Mensa.
+Tippe über den Anmeldefeldern auf **Offline-Demo ansehen**. Probiere mit Mia und Ben aus, wie du Essen bestellst, umbuchst oder stornierst. Dafür brauchst du weder Konto noch Internet. Die Demo sendet keine Bestellungen an deine Mensa.
+
+<details>
+<summary>Wie teste ich Archiv und Widgets ab Version 1.4.0?</summary>
+
+Unter **Archiv → Import testen** kannst du pro Demokonto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
+
+Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du auf dem Startbildschirm unter **Widgets → Mahlzeit** für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach der Anmeldung kannst du dem Widget ein eigenes Konto zuordnen oder es entfernen.
+
+</details>
 
 <details>
 <summary>Was bleibt nach der Demo gespeichert?</summary>
@@ -154,7 +163,7 @@ Die [Hinweise von F-Droid](https://f-droid.org/de/docs/Anti-Features/) beziehen 
 
 Benutzername und Passwort gehen direkt an meinIBS. Nur bei **Angemeldet bleiben** speichert Mahlzeit sie verschlüsselt auf dem Gerät. Der Schlüssel liegt im Android Keystore. Die App kann dich dann schon beim Start automatisch anmelden.
 
-Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst.
+Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst. Ab Version 1.4.0 kannst du sie auch offline vor der Anmeldung und am Ende des Wochenplans lesen.
 
 </details>
 
@@ -205,17 +214,6 @@ Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub
 [![Lizenz](https://img.shields.io/github/license/MadEyez/mensaplan-android?label=Lizenz)](LICENSE)
 
 [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung und Tests](BUILD.md) · [Lizenz](LICENSE)
-
-<details>
-<summary>Neue Funktionen im Entwicklungsstand</summary>
-
-Die folgenden Funktionen gehören zum Entwicklungsstand und können in veröffentlichten Versionen noch fehlen.
-
-- **Demo-Archiv** – Über **Archiv → Import testen** kannst du pro Konto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
-- **Beispielwidgets** – Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du unter **Widgets → Mahlzeit** für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach einer Anmeldung kannst du ein eigenes Konto zuordnen oder das Widget entfernen.
-- **Datenschutz** – Der vollständige Text ist vor der Anmeldung und am Ende des Wochenplans über **Datenschutz** erreichbar.
-
-</details>
 
 <details>
 <summary>Gerichtssymbole verbessern</summary>
