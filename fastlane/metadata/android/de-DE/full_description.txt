@@ -4,7 +4,7 @@ Probiere die Offline-Demo über den Anmeldefeldern aus. Mia und Ben haben eigene
 
 • Mit dem Kreispfeil neben den Filtern lädst du die Woche neu. Datum und Uhrzeit zeigen den letzten Abruf. Eingeblendete Essenspreise stehen direkt auf „Bestellen“ und „Umbuchen“.
 • Wechsle zwischen Konten und vergib eigene Anzeigenamen. Am Anfangsbuchstaben erkennst du das Konto im Plan und im Widget. Die App vergibt automatisch einen blauen Kreis (Denim), ein abgerundetes Quadrat in Petrol und ein pflaumenfarbenes Blatt. Unter „Konto → Einstellungen → Kontofarbe“ kannst du die Zuordnung ändern.
-• Mit „Heute“ und „Heute und morgen“ siehst du Gericht und Buchungsstatus auf dem Startbildschirm. Wähle für jedes Widget ein Konto. Ein Tipp öffnet den Wochenplan. Die Widgets zeigen gespeicherte Daten ohne Preise und Guthaben. Im Schülermodus ist nur das aktive Konto sichtbar.
+• Mit „Heute“ und „Heute und morgen“ siehst du gebuchte Gerichte und ihren Status auf dem Startbildschirm. Wähle für jedes Widget ein Konto. Ein Tipp öffnet den Wochenplan. Die Widgets zeigen gespeicherte Daten ohne Preise und Guthaben. Im Schülermodus ist nur das aktive Konto sichtbar.
 • Die Karte „Heute gibt’s“ zeigt dein gebuchtes Gericht und verfügbare Alternativen. Schalte „Nur gebucht“ aus und tippe beim gewünschten Gericht auf „Umbuchen“. An Tagen ohne Angebot siehst du einen Hinweis.
 • Unter „Wochentage“ wählst du pro Konto, welche Tage sichtbar sind. Der Plan weist auf Bestellungen an ausgeblendeten Tagen und auf Daten ab 48 Stunden Alter hin.
 • Bestellen, umbuchen und stornieren. Vor der Bestätigung siehst du Konto, Datum und Gericht.

@@ -120,7 +120,7 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 - **Bestellungen** – Prüfe Konto, Datum und Gericht. Erst wenn du bestätigst, wird eine Bestellung, Umbuchung oder Stornierung verbindlich.
 - **Mehrere Kinder** – Verwalte mehrere Konten mit eigenen Namen, Farben und Widgets.
 - **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei.
-- **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Preise und Guthaben bleiben ausgeblendet.
+- **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Ohne Buchung steht bei verfügbaren Gerichten „Keine Bestellung“. Preise und Guthaben bleiben ausgeblendet.
 - **Gerichtsbilder und Bewertungen** – Wähle aus 67 Motiven und bewerte die Gerichte.
 - **Offline-Archiv** – Lies gespeicherte Pläne ohne Internet. Ab 48 Stunden warnt die App vor veralteten Plänen.
 

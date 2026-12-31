@@ -180,7 +180,7 @@ private val offers = listOf(
     Offer("2026-04-28", "1", "Ofenkartoffel, mit Kräuterquark «V»", 350, mia = true),
     Offer("2026-04-28", "2", "Reispfanne mit Geflügel «G»", 410, ben = true),
     Offer("2026-04-29", "1", "Linsencurry, mit Reis «V»", 380, mia = true),
-    Offer("2026-04-29", "2", "Gemüserisotto «V»", 360),
+    Offer("2026-04-29", "2", "Gemüserisotto «V»", 360, ben = true),
     Offer("2026-04-30", "1", "Kartoffelgratin mit Schinken, Gurkensalat «S»", 390),
     Offer("2026-04-30", "2", "Salatteller. Tagestopping heute: Thunfisch «F»", 425, ben = true),
     Offer("2026-05-01", "1", "Tag der Arbeit", 0, reason = "Mensa geschlossen"),

@@ -49,7 +49,9 @@ class PlanStoreTest {
         a.clear()
         assertTrue(reopened.index().dates.isEmpty())
         val other = b.widgetDays(sunday, false, 10 + planMaxAge).values.single()
-        assertEquals("B", other.icon)
+        assertEquals("B", b.preference("icon:${row.key}"))
+        assertEquals("", other.icon)
+        assertEquals("Keine Bestellung", other.title)
         assertFalse(other.booked)
         assertFalse(other.stale)
     }

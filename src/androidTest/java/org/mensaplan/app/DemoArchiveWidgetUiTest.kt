@@ -312,6 +312,12 @@ class DemoArchiveWidgetUiTest {
             click("Mia")
             waitForText { it.contains("Guthaben 24,50") }
 
+            click("Widget-Vorschau öffnen")
+            waitForText { it == "Keine Bestellung" }
+            assertFalse(visibleTexts().any { it.contains("Kartoffelgratin") || it.contains("Salatteller") })
+            click("Schließen", scrollDown = true)
+            waitUntilGone("Widget-Vorschau (Demo)")
+
             // Book Thursday's Kartoffelgratin so Tomorrow in Mia's widget preview turns booked.
             click("Bestellen · 3,90", exact = false, scrollDown = true)
             waitForText { it == "Bestellen?" }
@@ -329,16 +335,16 @@ class DemoArchiveWidgetUiTest {
             assertTrue(miaWidgetTexts.any { it.contains("Linsencurry") })
             assertTrue(miaWidgetTexts.any { it.contains("Kartoffelgratin") })
             assertFalse(miaWidgetTexts.any { it.contains("€") })
-            assertFalse(miaWidgetTexts.any { it.contains("Nicht gebucht") })
+            assertFalse(miaWidgetTexts.any { it.contains("Keine Bestellung") })
 
-            // Switch preview to Ben and verify separate unbooked/booked state without prices.
+            // Switch preview to Ben and verify his own bookings without prices.
             val switchDeadline = SystemClock.elapsedRealtime() + 10_000L
             while (SystemClock.elapsedRealtime() < switchDeadline && visibleTexts().none { it == "Heute · Ben" }) {
                 click("Ben")
                 SystemClock.sleep(300)
             }
             waitForText { it == "Heute · Ben" }
-            waitForText { it.contains("Nicht gebucht +1") }
+            waitForText { it.contains("Gemüserisotto") }
             waitForText { it.contains("Salatteller") }
             assertFalse(visibleTexts().any { it.contains("€") })
 

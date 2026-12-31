@@ -47,19 +47,20 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
     val rows = week.day(key)
     val uncertain = key in week.uncertainDays
     val orders = rows.filter { it.booked || it.delivered }
-    val choices = orders.ifEmpty { rows.filter { it.open && !it.placeholder } }
-    val meal = choices.firstOrNull()
+    val meal = orders.firstOrNull()
     val title = when {
-        meal == null -> "Kein Angebot"
+        meal == null && uncertain -> "Buchung prüfen"
+        meal == null && rows.none { it.open && !it.placeholder } -> "Kein Angebot"
+        meal == null -> "Keine Bestellung"
         meal.placeholder -> "Mittagessen"
         else -> meal.display.replace('\n', ' ')
     }
-    val suffix = if (choices.size > 1) " +${choices.size - 1}" else ""
-    val status = if (uncertain) "Status unklar" else when {
+    val suffix = if (orders.size > 1) " +${orders.size - 1}" else ""
+    val status = when {
+        uncertain -> "Status unklar"
         meal == null -> "Zum Plan"
-        meal.delivered || meal.booked -> week.orderStatus(meal)
-        else -> "Nicht gebucht"
-    } + suffix
+        else -> week.orderStatus(meal) + suffix
+    }
     val symbol = meal?.resolveIcon { key -> icon(key.removePrefix("icon:")) }.orEmpty()
     return WidgetDay(title, status, symbol, booked = !uncertain && orders.isNotEmpty(),
         stale = week.isStale(now, key), unknownTime = week.dayStamp(key) <= 0,

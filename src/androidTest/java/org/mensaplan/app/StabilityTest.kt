@@ -250,7 +250,7 @@ class StabilityTest {
         respond(plan(booked = false))
         reload(restored)
         assertTrue(restored.live)
-        assertEquals("Nicht gebucht", widgetDay(restored.week, firstDay, 0) { "" }.status)
+        assertEquals("Keine Bestellung", widgetDay(restored.week, firstDay, 0) { "" }.title)
         assertEquals(1, requests.count { it.startsWith("/cancel_order/") })
     }
 

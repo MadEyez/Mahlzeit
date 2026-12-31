@@ -260,10 +260,12 @@ class DemoPlanTest {
         assertEquals(listOf(wed, thu), miaTwo.keys.toList())
         assertTrue(miaTwo.getValue(wed).booked)
         assertFalse(miaTwo.getValue(thu).booked)
-        assertEquals("Nicht gebucht +1", miaTwo.getValue(thu).status)
+        assertEquals("Keine Bestellung", miaTwo.getValue(thu).title)
+        assertEquals("", miaTwo.getValue(thu).icon)
 
         val benTwo = ben.widgetDays(wide = true)
-        assertFalse(benTwo.getValue(wed).booked)
+        assertTrue(benTwo.getValue(wed).booked)
+        assertEquals("Gemüserisotto", benTwo.getValue(wed).title)
         assertTrue(benTwo.getValue(thu).booked)
         assertEquals("✓ Gebucht", benTwo.getValue(thu).status)
 
@@ -281,6 +283,6 @@ class DemoPlanTest {
             assertFalse(day.toString().contains("20,60"))
         }
         assertNotEquals("pizza", ben.widgetDays(wide = false).getValue(wed).icon)
-        assertFalse(ben.widgetDays(wide = false).getValue(wed).booked)
+        assertTrue(ben.widgetDays(wide = false).getValue(wed).booked)
     }
 }

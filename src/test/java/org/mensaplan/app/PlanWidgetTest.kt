@@ -78,9 +78,19 @@ class PlanWidgetTest {
         val day = widgetDay(week.copy(meals = listOf(meal)), date, 200_000_000L) { "" }
         assertTrue(day.stale)
         assertFalse(day.booked)
-        assertEquals("Lasagne", day.title)
-        assertEquals("Nicht gebucht", day.status)
+        assertEquals("Keine Bestellung", day.title)
+        assertEquals("Zum Plan", day.status)
         assertFalse(day.toString().contains("€"))
+    }
+
+    @Test fun availableAlternativesNeverProvideAnIconOrOrderCount() {
+        val offers = week.copy(meals = listOf(meal, booked.copy(booked = false)))
+        val day = widgetDay(offers, date, 200) { error("Unexpected icon lookup") }
+        assertEquals(WidgetDay("Keine Bestellung", "Zum Plan"), day)
+        val pending = widgetDay(offers.copy(uncertainDays = setOf(date.toString())), date, 200) { "" }
+        assertEquals("Buchung prüfen", pending.title)
+        assertEquals("Status unklar", pending.status)
+        assertEquals("", pending.icon)
     }
 
     @Test fun multipleOrdersAndDeliveredMealsKeepTheirStatus() {
