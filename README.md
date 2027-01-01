@@ -45,10 +45,10 @@ Mehr über F-Droid erfährst du hier.
 <details>
 <summary><strong>Über F-Droid installieren</strong> · Schritt für Schritt</summary>
 
-1. Öffne [f-droid.org](https://f-droid.org/de/) auf deinem Android-Handy und wähle **F-Droid herunterladen**. Wenn du F-Droid schon hast, gehe direkt zu Schritt 3.
+1. Öffne [f-droid.org](https://f-droid.org/de/) auf deinem Android-Handy und wähle „F-Droid herunterladen“. Wenn du F-Droid schon hast, gehe direkt zu Schritt 3.
 2. Öffne die Datei. Erlaube dem Browser bei Bedarf die Installation aus dieser Quelle. Installiere F-Droid und entziehe dem Browser danach die Freigabe wieder.
-3. Starte F-Droid und warte, bis der Katalog geladen ist. Suche nach **Mahlzeit** für meinIBS oder öffne den [Eintrag von Mahlzeit](https://f-droid.org/de/packages/org.mensaplan.app/).
-4. Tippe in F-Droid auf **Installieren**. Falls Android nachfragt, erlaube F-Droid, Apps zu installieren. Dafür braucht F-Droid eine eigene Freigabe.
+3. Starte F-Droid und warte, bis der Katalog geladen ist. Suche nach „Mahlzeit“ für meinIBS oder öffne den [Eintrag von Mahlzeit](https://f-droid.org/de/packages/org.mensaplan.app/).
+4. Tippe in F-Droid auf „Installieren“. Falls Android nachfragt, erlaube F-Droid, Apps zu installieren. Dafür braucht F-Droid eine eigene Freigabe.
 
 F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen musst du sie bestätigen.
 
@@ -57,9 +57,9 @@ F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen 
 <details>
 <summary><strong>APK von GitHub installieren</strong> · Ohne weiteren App-Store</summary>
 
-1. Öffne die [neueste Veröffentlichung](https://github.com/MadEyez/Mahlzeit/releases/latest). Tippe unter **Assets** auf die Datei mit der Endung `.apk`. Der Dateiname beginnt mit `Mensaplan-`, weil die App früher Mensaplan hieß.
+1. Öffne die [neueste Veröffentlichung](https://github.com/MadEyez/Mahlzeit/releases/latest). Tippe unter „Assets“ auf die Datei mit der Endung `.apk`. Der Dateiname beginnt mit `Mensaplan-`, weil die App früher Mensaplan hieß.
 2. Öffne die heruntergeladene Datei. Wenn Android nachfragt, erlaube dem Browser oder der Dateien-App die Installation aus dieser Quelle.
-3. Bestätige **Installieren** und entziehe der verwendeten App anschließend die Freigabe wieder.
+3. Tippe auf „Installieren“ und entziehe der verwendeten App anschließend die Freigabe wieder.
 
 In den Release-Hinweisen findest du die Änderungen und die SHA-256-Prüfsummen für APK und Signaturzertifikat.
 
@@ -71,16 +71,16 @@ Bei einer Sicherheitswarnung lies vor dem Installieren die [Hinweise unter Hilfe
 
 ## Offline-Demo
 
-Tippe über den Anmeldefeldern auf **Offline-Demo ansehen**. Probiere mit Mia und Ben aus, wie du Essen bestellst, umbuchst oder stornierst. Dafür brauchst du weder Konto noch Internet. Die Demo sendet keine Bestellungen an deine Mensa.
+Tippe über den Anmeldefeldern auf „Offline-Demo ansehen“. Probiere mit Mia und Ben aus, wie du Essen bestellst, umbuchst oder stornierst. Dafür brauchst du weder Konto noch Internet. Die Demo sendet keine Bestellungen an deine Mensa.
 
-Unter **Schülermodus** kannst du für Mia oder Ben **Ohne Sicherheitsabfrage buchen** ausprobieren. Für den Demo-Schülermodus stellst du die Rückfrage unter **Rechte im Schülermodus** separat ein.
+Wähle Mia oder Ben und öffne das Menü „Schülermodus“. Dort kannst du die Option „Ohne Sicherheitsabfrage buchen“ ausprobieren. Für den Demo-Schülermodus stellst du die Abfrage unter „Rechte im Schülermodus“ getrennt ein.
 
 <details>
 <summary>Wie teste ich Archiv und Widgets?</summary>
 
-Unter **Archiv → Import testen** kannst du pro Demokonto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
+Öffne „Archiv“ und tippe auf „Import testen“, um pro Demokonto bis zu zwei weitere Wochen hinzuzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
 
-Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du auf dem Startbildschirm unter **Widgets → Mahlzeit** für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach der Anmeldung kannst du dem Widget ein eigenes Konto zuordnen oder es entfernen.
+Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du auf dem Startbildschirm unter „Widgets“ → „Mahlzeit“ für beide Größen „Demo · Mia“ oder „Demo · Ben“ auswählen. Die Beispieldaten sind fest. Nach der Anmeldung kannst du dem Widget ein eigenes Konto zuordnen oder es entfernen.
 
 </details>
 
@@ -89,7 +89,7 @@ Ohne eingerichtetes Konto und bei ausgeschaltetem Schülermodus kannst du auf de
 
 Beim Beenden oder Zurücksetzen verwirft die App die Beispieldaten und Änderungen wie Demo-PIN, Freigaben und Design. Sie merkt sich, welche Anleitungen du geschlossen hast.
 
-Ein bereits aktiver Schülermodus gilt auch in der Demo. Echte Konten und Widgets bleiben unverändert. Mit **Zurück zum Plan** öffnest du deinen gespeicherten Offline-Plan.
+Ein bereits aktiver Schülermodus gilt auch in der Demo. Echte Konten und Widgets bleiben unverändert. Mit „Zurück zum Plan“ öffnest du deinen gespeicherten Offline-Plan.
 
 </details>
 
@@ -120,7 +120,7 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 
 - **Wochenplan** – Sieh auf einen Blick, was es heute gibt. Wähle die Wochentage oder zeige nur gebuchte Gerichte an. Wenn du einen Tag ausblendest, bleiben deine Bestellungen für diesen Tag bestehen.
 - **Bestellungen** – Standardmäßig bestätigst du jede Bestellung, Umbuchung und Stornierung. „Änderung bestätigt“ erscheint kurz am unteren Bildschirmrand.
-- **Ohne Sicherheitsabfrage buchen** – Aktivierst du diese Option unter **Konto → Einstellungen**, sind Bestellungen, Umbuchungen und Stornierungen für das aktuelle Konto mit einem Tipp verbindlich. Im Schülermodus bleibt die Abfrage aktiv, bis du sie separat unter **Rechte im Schülermodus** für alle Konten ausschaltest. Das gibt keine weiteren Aktionen frei.
+- **Sicherheitsabfrage** – Unter „Konto“ → „Einstellungen“ kannst du „Ohne Sicherheitsabfrage buchen“ aktivieren. Dann sind Bestellungen, Umbuchungen und Stornierungen für das aktuelle Konto mit einem Tipp verbindlich. Im Schülermodus bleibt die Abfrage aktiv, bis du sie separat unter „Rechte im Schülermodus“ für alle Konten ausschaltest. Das gibt keine weiteren Aktionen frei.
 - **Mehrere Kinder** – Verwalte mehrere Konten mit eigenen Namen, Farben und Widgets.
 - **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei.
 - **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Ohne Buchung steht bei verfügbaren Gerichten „Keine Bestellung“. Preise und Guthaben bleiben ausgeblendet.
@@ -141,7 +141,7 @@ Neue Versionen erscheinen zuerst auf GitHub. Bei F-Droid können deshalb noch Fu
 
 Prüfe, ob du die Datei selbst von [F-Droid](https://f-droid.org/de/) oder den [Mahlzeit-Releases auf GitHub](https://github.com/MadEyez/Mahlzeit/releases/latest) geladen hast. Wenn du unsicher bist, brich ab. **Warnt Play Protect ausdrücklich vor einer schädlichen App, brich die Installation ab und lass den Schutz eingeschaltet.** [Mehr zu Play Protect](https://support.google.com/googleplay/answer/2812853?hl=de)
 
-„Aus dieser Quelle zulassen“ betrifft die Berechtigung zum Installieren. Du kannst sie für den Browser unter **Einstellungen → Apps → Spezieller App-Zugriff → Unbekannte Apps installieren** wieder ausschalten.
+„Aus dieser Quelle zulassen“ betrifft die Berechtigung zum Installieren. Du kannst sie für den Browser unter „Einstellungen“ → „Apps“ → „Spezieller App-Zugriff“ → „Unbekannte Apps installieren“ wieder ausschalten.
 
 </details>
 
@@ -164,7 +164,7 @@ Die [Hinweise von F-Droid](https://f-droid.org/de/docs/Anti-Features/) beziehen 
 <details>
 <summary>Was passiert mit meinen Zugangsdaten?</summary>
 
-Benutzername und Passwort gehen direkt an meinIBS. Nur bei **Angemeldet bleiben** speichert Mahlzeit sie verschlüsselt auf dem Gerät. Der Schlüssel liegt im Android Keystore. Die App kann dich dann schon beim Start automatisch anmelden.
+Benutzername und Passwort gehen direkt an meinIBS. Mahlzeit speichert deine Zugangsdaten nur dann verschlüsselt auf dem Gerät, wenn du „Angemeldet bleiben“ aktivierst. Der Schlüssel liegt im Android Keystore. Die App kann dich dann schon beim Start automatisch anmelden.
 
 Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst. Du kannst sie auch offline lesen, vor der Anmeldung oder am Ende des Wochenplans.
 
