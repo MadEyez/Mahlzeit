@@ -114,7 +114,14 @@ class MainActivity : ComponentActivity() {
                         if (next < 0) prefs.edit { putBoolean(section, true) }
                     }
                 }
-                Scaffold { padding ->
+                val confirmations = remember { SnackbarHostState() }
+                model.bookingConfirmation?.let { confirmation ->
+                    LaunchedEffect(confirmation) {
+                        confirmations.showSnackbar(confirmation.message)
+                        model.dismissConfirmation(confirmation)
+                    }
+                }
+                Scaffold(snackbarHost = { SnackbarHost(confirmations) }) { padding ->
                     BoxWithConstraints(Modifier.padding(padding).imePadding().fillMaxSize()) {
                         val scale = LocalDensity.current.fontScale
                         val layout = remember(maxWidth, maxHeight, scale) { PlanLayout(maxWidth, maxHeight, scale) }
@@ -1001,9 +1008,7 @@ internal fun Dish(vm: PlanModel, plan: Week, meal: Meal, source: Week?, active: 
                 }
             } else {
                 Surface(onClick = {
-                    if (original != null && vm.allowedAction(original) == action) {
-                        vm.confirm = original
-                    }
+                    if (original != null) vm.requestBooking(original, action)
                 }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
                     enabled = !vm.busy, shape = CircleShape,
                     color = if (todayCard) Color.White else MaterialTheme.colorScheme.primary,

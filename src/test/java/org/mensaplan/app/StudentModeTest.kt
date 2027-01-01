@@ -23,6 +23,21 @@ class StudentModeTest {
             assertFalse(PlanAccess(true).allowsPreference(key))
     }
 
+    @Test fun directBookingIsOptInAndSeparateForParentsAndStudents() {
+        val parent = PlanAccess(false, setOf(StudentPermission.DIRECT_BOOKING))
+        assertFalse(parent.directBooking(""))
+        assertFalse(parent.directBooking("false"))
+        assertTrue(parent.directBooking("true"))
+        assertTrue(parent.allowsPreference("directBooking"))
+        assertFalse(PlanAccess(true).directBooking("true"))
+        val previousRights = StudentPermission.entries.toSet() - StudentPermission.DIRECT_BOOKING
+        assertFalse(PlanAccess(true, previousRights).directBooking("true"))
+        val student = PlanAccess(true, setOf(StudentPermission.DIRECT_BOOKING))
+        assertTrue(student.directBooking("false"))
+        assertFalse(student.allowsPreference("directBooking"))
+        for (action in BookingAction.entries) assertFalse(student.allows(action.permission))
+    }
+
     @Test fun orderPermissionsAreIndependent() {
         val date = LocalDate.of(2026, 12, 14)
         val first = Meal(date.toString(), "1", "Suppe", false, open = true, quantity = 0)

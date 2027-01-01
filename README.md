@@ -74,6 +74,15 @@ Bei einer Sicherheitswarnung lies vor dem Installieren die [Hinweise unter Hilfe
 Tippe über den Anmeldefeldern auf **Offline-Demo ansehen**. Probiere mit Mia und Ben aus, wie du Essen bestellst, umbuchst oder stornierst. Dafür brauchst du weder Konto noch Internet. Die Demo sendet keine Bestellungen an deine Mensa.
 
 <details>
+<summary>Wie teste ich das Buchen ohne Rückfrage ab Version 1.4.1?</summary>
+
+1. Wähle **Mia** und öffne **Schülermodus**. Aktiviere **Ohne Sicherheitsabfrage buchen** und schließe das Menü. Tippe auf **Umbuchen**. Die Demo zeigt den Erfolg kurz unten im Bild. Bei **Ben** bleibt die Rückfrage aktiv.
+2. Öffne **Schülermodus → Rechte im Schülermodus**. Wähle von den drei Buchungsrechten nur **Umbuchen** und zusätzlich **Erlaubte Buchungsaktionen ohne Sicherheitsabfrage ausführen**. Tippe auf **Speichern**.
+3. Lege eine Demo-PIN fest und aktiviere den Schülermodus. Jetzt kannst du ein gebuchtes Gericht direkt wechseln. Neubestellungen und Stornierungen bleiben gesperrt.
+
+</details>
+
+<details>
 <summary>Wie teste ich Archiv und Widgets ab Version 1.4.0?</summary>
 
 Unter **Archiv → Import testen** kannst du pro Demokonto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
@@ -98,7 +107,7 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 <p align="center">
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="31%" alt="Heute-Karte mit gebuchter Gemüse-Lasagne und Preis für die Umbuchung"></a>
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="31%" alt="Widgets für mehrere Beispielkonten in drei Farben"></a>
-  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="31%" alt="Freigaben im Schülermodus für Umbuchungen, Preise und Guthaben"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="31%" alt="Rechte im Schülermodus mit separater Option für Buchungen ohne Sicherheitsabfrage"></a>
 </p>
 
 <details>
@@ -106,7 +115,7 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 
 <p align="center">
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="31%" alt="Bestellung mit Preis und Menükennzeichen vor dem Bestätigen"></a>
-  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="31%" alt="Kontomenü mit Farben und Formen"></a>
+  <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="31%" alt="Kontomenü mit Kontofarbe, Essenspreisen und Sicherheitsabfrage"></a>
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="31%" alt="Nur gebuchte Gerichte im dunklen Design"></a>
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="31%" alt="Auswahl der Gerichtssymbole"></a>
   <a href="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="31%" alt="Auswahl der Wochentage"></a>
@@ -117,7 +126,8 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 ## Funktionen
 
 - **Wochenplan** – Sieh auf einen Blick, was es heute gibt. Wähle die Wochentage oder zeige nur gebuchte Gerichte an. Wenn du einen Tag ausblendest, bleiben deine Bestellungen für diesen Tag bestehen.
-- **Bestellungen** – Prüfe Konto, Datum und Gericht. Erst wenn du bestätigst, wird eine Bestellung, Umbuchung oder Stornierung verbindlich.
+- **Bestellungen** – Standardmäßig bestätigst du jede Bestellung, Umbuchung und Stornierung. „Änderung bestätigt“ erscheint kurz am unteren Bildschirmrand.
+- **Ohne Sicherheitsabfrage buchen** – Aktivierst du diese Option unter **Konto → Einstellungen**, sind Bestellungen, Umbuchungen und Stornierungen für das aktuelle Konto mit einem Tipp verbindlich. Im Schülermodus bleibt die Abfrage aktiv, bis du sie separat unter **Rechte im Schülermodus** für alle Konten ausschaltest. Das gibt keine weiteren Aktionen frei.
 - **Mehrere Kinder** – Verwalte mehrere Konten mit eigenen Namen, Farben und Widgets.
 - **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei.
 - **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Ohne Buchung steht bei verfügbaren Gerichten „Keine Bestellung“. Preise und Guthaben bleiben ausgeblendet.

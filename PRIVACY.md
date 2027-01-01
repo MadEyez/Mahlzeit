@@ -14,7 +14,7 @@ Der simulierte Archivimport ergänzt nur das gewählte Demokonto. Die Demo ände
 
 Zur Anmeldung sendet Mahlzeit deinen Benutzernamen und dein Passwort über eine verschlüsselte HTTPS-Verbindung direkt an meinIBS (meinibs.de). Wie bei jedem Internetzugriff sieht der Dienst auch die IP-Adresse der Verbindung. Die App ermittelt daraus keinen Standort.
 
-Danach weist sich die App mit einem Sitzungstoken aus. Zum Laden von Plänen und beim Archivimport fragt sie Jahr und Kalenderwoche ab. Wenn du eine Bestellung, Umbuchung oder Stornierung bestätigst, sendet sie die Aktion, das Datum und die Menülinie. Sie prüft den Plan vor und nach der Änderung. Eine Bestellung kann Geld kosten. Die App wiederholt Bestellaktionen nicht automatisch.
+Danach weist sich die App mit einem Sitzungstoken aus. Zum Laden von Plänen und beim Archivimport fragt sie Jahr und Kalenderwoche ab. Bei einer Bestellung, Umbuchung oder Stornierung sendet sie die Aktion, das Datum und die Menülinie. Standardmäßig bestätigst du das vorher. Ohne Sicherheitsabfrage genügt ein Tipp auf die jeweilige Aktion. Sie prüft den Plan vor und nach der Änderung. Eine Bestellung kann Geld kosten. Die App wiederholt Bestellaktionen nicht automatisch.
 
 meinIBS liefert unter anderem den Vornamen, Menüs, Preise, Hinweise, Bestellstatus und Guthaben. Mahlzeit zeigt dir diese Daten an. Du kannst in der App kein Geld aufladen oder überweisen. Die App sendet keine Guthabenbeträge oder Zahlungsdaten an meinIBS. Für die Verarbeitung und Aufbewahrung im Portal gelten die Bedingungen deiner Einrichtung und von meinIBS.
 
@@ -28,7 +28,7 @@ Bei vorübergehenden Störungen bleiben die gespeicherten Zugangsdaten erhalten.
 
 Mahlzeit speichert Wochenpläne mit Menüangaben, Hinweisen, Preisen, Guthaben, Bestellstatus und Abrufzeit im privaten App-Speicher. Das gilt auch ohne „Angemeldet bleiben“. Bei unvollständigen Antworten behält sie für übernommene Tage die bisherige Abrufzeit und kennzeichnet ungeklärte Änderungen. Der zuletzt gespeicherte Plan kann nach dem Schließen offline sichtbar bleiben.
 
-Auch Importfortschritt, Wochentage, Filter, lokale Anzeigenamen, Bewertungen, Symbole und Preisansicht werden pro Konto gespeichert. Dafür verwendet die App einen Hashwert der Anmeldekennung. Diese Einstellungen und Pläne sind von der App nicht zusätzlich verschlüsselt. Sie bleiben ohne feste Frist gespeichert, bis sie ersetzt oder gelöscht werden. Die App schließt ihre Einstellungen und Pläne von Android-Backups aus.
+Auch Importfortschritt, Wochentage, Filter, lokale Anzeigenamen, Bewertungen, Symbole, Preisansicht und die Sicherheitsabfrage im Elternmodus werden pro Konto gespeichert. Dafür verwendet die App einen Hashwert der Anmeldekennung. Diese Einstellungen und Pläne sind von der App nicht zusätzlich verschlüsselt. Sie bleiben ohne feste Frist gespeichert, bis sie ersetzt oder gelöscht werden. Die App schließt ihre Einstellungen und Pläne von Android-Backups aus.
 
 Hell, Dunkel oder Systemstandard gelten für alle Konten einer Installation. Die App speichert die Farbe und Form pro Konto und gibt die Kombination beim Abmelden wieder frei.
 
@@ -44,7 +44,7 @@ Für ein Beispielwidget speichert die App nur die Auswahl Mia oder Ben zur Widge
 
 ## Kinder und Schülermodus
 
-Richte die App mit deinem Kind ein. Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten nutzen. Ohne Schülermodus sind verbindliche Änderungen möglich. Im Schülermodus sind Neubestellungen, Umbuchungen und Stornos zunächst gesperrt. Du kannst sie einzeln erlauben. Anfangs sind Favoriten, Symbole und Erscheinungsbild freigegeben.
+Richte die App mit deinem Kind ein. Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten nutzen. Ohne Schülermodus sind verbindliche Änderungen möglich. Im Schülermodus sind Neubestellungen, Umbuchungen und Stornos zunächst gesperrt. Du kannst sie einzeln erlauben und für die erlaubten Aktionen die Sicherheitsabfrage im Schülermodus geräteweit ausschalten. Anfangs sind Favoriten, Symbole und Erscheinungsbild freigegeben.
 
 Preise und Guthaben sind im Schülermodus zunächst verborgen und lassen sich getrennt freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Plan. Die App zeigt nur Preise an, die meinIBS für das jeweilige Gericht liefert.
 

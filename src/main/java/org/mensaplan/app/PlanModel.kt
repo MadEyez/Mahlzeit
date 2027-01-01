@@ -81,6 +81,7 @@ class PlanModel internal constructor(
         if (sample && !deviceStudent) demoStudent?.permissions ?: defaultPermissions else devicePermissions
 
     private val access by derivedStateOf { PlanAccess(student, permissions) }
+    internal val directBooking get() = access.directBooking(preference("directBooking"))
     internal val showPrices get() = access.showPrices(preference("prices") == "true")
 
     internal fun allows(permission: StudentPermission) = access.allows(permission)
@@ -333,7 +334,23 @@ class PlanModel internal constructor(
     val live get() = refreshed && week?.complete == true
     var busy by mutableStateOf(false)
         private set
-    var notice by mutableStateOf("")
+    // A new instance restarts the snackbar even for two identical bookings.
+    internal class BookingConfirmation(val message: String)
+    internal var bookingConfirmation by mutableStateOf<BookingConfirmation?>(null)
+        private set
+
+    private var persistentNotice by mutableStateOf("")
+    var notice: String
+        get() = persistentNotice
+        set(value) {
+            bookingConfirmation = null
+            persistentNotice = value
+        }
+
+    internal fun dismissConfirmation(shown: BookingConfirmation) {
+        if (bookingConfirmation === shown) bookingConfirmation = null
+    }
+
     var setup by mutableStateOf(false)
     var progress by mutableStateOf("")
     var stop by mutableStateOf(false)
@@ -415,7 +432,10 @@ class PlanModel internal constructor(
         // Keep the latest portal result visible even if the device is out of space.
         week = value
         selected.dates = selected.dates.including(LocalDate.parse(value.start))
-        if (!saved) notice = (notice + " Wochenplan konnte nicht gespeichert werden.").trim()
+        if (!saved) {
+            val result = bookingConfirmation?.message ?: notice
+            notice = (result + " Wochenplan konnte nicht gespeichert werden.").trim()
+        }
     }
 
     fun preference(key: String): String {
@@ -799,22 +819,38 @@ class PlanModel internal constructor(
         notice = (if (stop) "Import angehalten." else "Import abgeschlossen.") +
             " $added Wochen gespeichert."
     }
+
+    internal fun requestBooking(target: Meal, action: BookingAction) {
+        if (busy || confirm != null || allowedAction(target) != action) return
+        if (directBooking) submitBooking(target) else confirm = target
+    }
+
     fun submit() {
         val target = confirm ?: return
         confirm = null
+        submitBooking(target)
+    }
+
+    private fun submitBooking(target: Meal) {
         val shown = week ?: return
         if (busy || reconfigureWidget != null) return
         demo?.let {
             week = it.submit(shown, target, access) ?: return
-            notice = "Demo · Buchung aktualisiert"
+            notice = ""
+            bookingConfirmation = BookingConfirmation("Demo · Buchung aktualisiert")
             revision++
             return
         }
         if (allowedAction(target) == null) return
-        refreshed = false
         runTask {
+            refreshed = false
+            loadingWeek = shown.start
             val result = withContext(Dispatchers.IO) { portal.change(shown, target) }
-            notice = result.status.message
+            if (result.status == ChangeStatus.VERIFIED) {
+                bookingConfirmation = BookingConfirmation(result.status.message)
+            } else {
+                notice = result.status.message
+            }
             save(result.week)
             refreshed = result.week.meals.isNotEmpty()
         }

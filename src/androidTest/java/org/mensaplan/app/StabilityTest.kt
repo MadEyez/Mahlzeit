@@ -16,6 +16,8 @@ import org.junit.Assert.*
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class StabilityTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -37,6 +39,19 @@ class StabilityTest {
     private val requests = ConcurrentLinkedQueue<String>()
     private val replies = ConcurrentLinkedQueue<Pair<Int, String>>()
     private var prepared = false
+    @Volatile private var responseGate: CountDownLatch? = null
+
+    // Keep fast mock responses from completing before the loading state is inspected.
+    private fun whileResponsePending(block: () -> Unit) {
+        val gate = CountDownLatch(1)
+        responseGate = gate
+        try {
+            instrumentation.runOnMainSync { block() }
+        } finally {
+            gate.countDown()
+            responseGate = null
+        }
+    }
 
     @Before fun prepare() {
         check(!settings.contains("last") && !settings.contains("student") && !settings.contains("studentPermissions"))
@@ -71,6 +86,7 @@ class StabilityTest {
         // Every request ends here, including unexpected writes.
         val sessions = Sessions {
             Portal("https://example.invalid/", OkHttpClient.Builder().addInterceptor { chain ->
+                responseGate?.await(5, TimeUnit.SECONDS)
                 requests.add(chain.request().url.encodedPath)
                 val (code, body) = replies.poll() ?: (500 to "{}")
                 Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
@@ -157,7 +173,33 @@ class StabilityTest {
         assertFalse(model.compactWeekTime(start, active = true))
     }
 
-    @Test fun cachedActionReservesSpaceOnlyDuringPreviewAndReload() {
+    @Test fun bookingKeepsButtonSpaceAndTimestampUntilTheResultArrives() {
+        respond(auth)
+        respond(plan())
+        val model = load()
+        val week = requireNotNull(model.week)
+        val meal = week.day(firstDay.toString()).single()
+        instrumentation.runOnMainSync {
+            model.savePermissions(setOf(StudentPermission.CANCEL, StudentPermission.DIRECT_BOOKING))
+        }
+        awaitIdle(model)
+        respond(plan())
+        respond()
+        respond(plan(booked = false))
+        whileResponsePending {
+            model.requestBooking(meal, BookingAction.CANCEL)
+            assertTrue(model.busy)
+            assertNull(model.allowedAction(meal))
+            assertEquals(BookingAction.CANCEL, model.actionPlaceholder(week, meal, active = true))
+            assertTrue(model.compactWeekTime(start, active = true))
+        }
+        awaitIdle(model)
+        assertEquals(ChangeStatus.VERIFIED.message, model.bookingConfirmation?.message)
+        assertEquals("", model.notice)
+        assertNull(model.actionPlaceholder(week, meal, active = true))
+    }
+
+    @Test fun cachedActionReservesSpaceDuringPreviewAndReload() {
         respond(auth)
         respond(plan(booked = false, includeNextDay = false))
         val model = load()
@@ -171,7 +213,7 @@ class StabilityTest {
         assertEquals(BookingAction.ORDER, model.allowedAction(meal))
 
         respond(code = 500)
-        instrumentation.runOnMainSync {
+        whileResponsePending {
             model.load(start)
             assertTrue(model.busy)
             assertNull(model.allowedAction(meal))
@@ -241,6 +283,7 @@ class StabilityTest {
         assertFalse(model.live)
         assertTrue(vault.contains(name))
         assertEquals(ChangeStatus.UNKNOWN.message, model.notice)
+        assertNull(model.bookingConfirmation)
         assertEquals(2, requests.count { it == "/auth" })
         respond(auth)
         respond(plan(booked = false))
@@ -280,7 +323,8 @@ class StabilityTest {
         respond()
         respond(plan(booked = false, includeNextDay = false))
         cancelFirstDay(model)
-        assertEquals(ChangeStatus.VERIFIED.message, model.notice)
+        assertEquals(ChangeStatus.VERIFIED.message, model.bookingConfirmation?.message)
+        assertEquals("", model.notice)
         assertFalse(model.live)
         assertFalse(model.compactWeekTime(start, active = true))
         val saved = Json.decodeFromString<Week>(plans.getValue(a).getString(weekKey, null)!!)
@@ -343,7 +387,8 @@ class StabilityTest {
             model.submit()
         }
         awaitIdle(model)
-        assertEquals(ChangeStatus.VERIFIED.message, model.notice)
+        assertEquals(ChangeStatus.VERIFIED.message, model.bookingConfirmation?.message)
+        assertEquals("", model.notice)
         assertEquals(listOf("/auth", "/" + weekPath(start), "/" + weekPath(start),
             "/cancel_order/$friday/MENU_1", "/" + weekPath(start)), requests.toList())
         val saved = store.week(start)!!
@@ -488,6 +533,47 @@ class StabilityTest {
             assertFalse(meals.last().booked)
             assertNull(resumed.allowedAction(meals.first()))
         }
+    }
+
+    @Test fun directBookingRespectsAccountAndStudentRights() {
+        vault.remove(name)
+        settings.edit().putBoolean("student", false).commit()
+        val model = load()
+        instrumentation.runOnMainSync {
+            model.demoMode()
+            val order = model.week!!.meals.first { model.allowedAction(it) == BookingAction.ORDER }
+            model.requestBooking(order, BookingAction.ORDER)
+            assertEquals(order, model.confirm)
+            model.confirm = null
+            model.put("directBooking", "true")
+            model.switchDemoAccount(DemoAccount.BEN)
+            assertFalse(model.directBooking)
+            model.switchDemoAccount(DemoAccount.MIA)
+            model.requestBooking(order, BookingAction.ORDER)
+            assertNull(model.confirm)
+            val booked = model.week!!.day(order.date).single { it.booked }
+            model.requestBooking(booked, BookingAction.CANCEL)
+            assertNull(model.confirm)
+            assertFalse(model.week!!.day(order.date).any { it.booked })
+
+            model.savePermissions(setOf(StudentPermission.CHANGE))
+            model.verifyStudentPin("12345", "12345", false) { assertNull(it) }
+            val change = model.week!!.meals.first { model.allowedAction(it) == BookingAction.CHANGE }
+            model.requestBooking(change, BookingAction.CHANGE)
+            assertEquals(change, model.confirm)
+            model.savePermissions(setOf(StudentPermission.CHANGE, StudentPermission.DIRECT_BOOKING))
+            model.requestBooking(change, BookingAction.CHANGE)
+            assertNull(model.confirm)
+            val changed = model.week!!.day(change.date).single { it.booked }
+            assertEquals(change.line, changed.line)
+            val after = model.week
+            model.requestBooking(changed, BookingAction.CANCEL)
+            model.requestBooking(order, BookingAction.ORDER)
+            assertNull(model.confirm)
+            assertEquals(after, model.week)
+            model.exitDemo()
+        }
+        assertTrue(requests.isEmpty())
     }
 
     @Test fun demoSwitchSeparatesPreferencesOrdersAndPendingConfirmation() {

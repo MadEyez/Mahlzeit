@@ -236,6 +236,10 @@ class DemoStudentUiTest {
             assertFalse(visibleTexts().any { it == "Erscheinungsbild ändern" })
             assertFalse(visibleTexts().any { it.contains("Guthaben") || it.contains("€") })
 
+            fun headerBounds() = android.graphics.Rect().also { bounds ->
+                waitForText { it == "Mahlzeit!" }.getBoundsInScreen(bounds)
+            }
+            val beforeBooking = headerBounds()
             click("Umbuchen")
             waitForText { it == "Umbuchen?" }
             val confirmHiddenPrices = visibleTexts()
@@ -244,6 +248,11 @@ class DemoStudentUiTest {
             assertFalse(confirmHiddenPrices.any { it.contains("€") })
             click("In der Demo bestätigen")
             waitUntilGone("Umbuchen?")
+            val confirmation = "Demo · Buchung aktualisiert"
+            waitForText { it.contains(confirmation) }
+            assertEquals(beforeBooking, headerBounds())
+            waitUntilGone(confirmation, timeoutMs = 8_000L)
+            assertEquals(beforeBooking, headerBounds())
 
             // Verify no "Bestellen" button on unbooked Thursday and no "Stornieren" on booked Tuesday.
             verticalScroll(allNodes(), down = true)

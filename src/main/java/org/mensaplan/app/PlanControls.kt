@@ -181,6 +181,7 @@ internal fun DemoStudentSheet(
             TextButton({ close(); openArchive() }, enabled = !vm.busy) { Text("Archiv") }
             TextButton({ close(); openWidgets() }, enabled = !vm.busy) { Text("Widget-Vorschau") }
             HorizontalDivider()
+            if (!vm.student) DirectBookingSwitch(vm)
             Text("Zugriff in der Demo", style = MaterialTheme.typography.titleMedium)
             TextButton({
                 if (vm.student) vm.disableStudentMode(close) else changeMode = true
@@ -202,6 +203,22 @@ internal fun DemoStudentSheet(
     if (editRights) StudentRightsDialog(vm) { editRights = false }
     if (changePin) ChangePinDialog(vm) { changePin = false }
     if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)
+}
+
+@Composable
+private fun DirectBookingSwitch(vm: PlanModel) {
+    val checked = vm.directBooking
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch) {
+        vm.put("directBooking", it.toString())
+    }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Ohne Sicherheitsabfrage buchen")
+            Text(if (vm.sample) "Bestellen, Umbuchen und Stornieren wirken in diesem Demokonto sofort."
+                else "Für dieses Konto sind Bestellen, Umbuchen und Stornieren mit einem Tipp verbindlich.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
 }
 
 @Composable
@@ -316,6 +333,7 @@ internal fun Accounts(
                     Text("Essenspreise anzeigen", Modifier.weight(1f))
                     Switch(checked = prices, onCheckedChange = null)
                 }
+                DirectBookingSwitch(vm)
             }
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {

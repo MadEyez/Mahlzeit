@@ -1,0 +1,3 @@
+Bestellen, umbuchen und stornieren mit einem Tipp. Die Sicherheitsabfrage bleibt standardmäßig aktiv. Du kannst sie pro Konto und separat für den Schülermodus ausschalten. Die einzelnen Buchungsrechte gelten weiterhin. Probiere beides in der Offline-Demo aus.
+
+Beim Buchen behalten die Schaltflächen ihren Platz. „Änderung bestätigt“ erscheint kurz am unteren Bildschirmrand, ohne den Plan zu verschieben.

@@ -4,6 +4,7 @@ import java.time.LocalDate
 
 internal enum class StudentPermission(val label: String) {
     ORDER("Neu bestellen"), CHANGE("Umbuchen"), CANCEL("Stornieren"),
+    DIRECT_BOOKING("Erlaubte Buchungsaktionen ohne Sicherheitsabfrage ausführen"),
     PRICES("Essenspreise anzeigen"), BALANCE("Guthaben anzeigen"),
     RATE("Favoriten ändern"), ICON("Symbole ändern"), THEME("Erscheinungsbild ändern")
 }
@@ -24,11 +25,14 @@ internal data class PlanAccess(val student: Boolean, val permissions: Set<Studen
 
     fun showPrices(parentPrices: Boolean) = if (student) allows(StudentPermission.PRICES) else parentPrices
 
+    fun directBooking(parentSetting: String) =
+        if (student) StudentPermission.DIRECT_BOOKING in permissions else parentSetting == "true"
+
     fun allowsPreference(key: String) = when {
         key == "booked" || key == "weekdays" -> true
         key.startsWith("rating:") -> allows(StudentPermission.RATE)
         key.startsWith("icon:") -> allows(StudentPermission.ICON)
-        key == "prices" || key == "configured" || key == "first" -> !student
+        key == "directBooking" || key == "prices" || key == "configured" || key == "first" -> !student
         else -> false
     }
 

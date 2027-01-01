@@ -1,0 +1,3 @@
+Order, change or cancel a meal with one tap. Confirmation prompts stay on by default. You can turn them off per account and separately for student mode. Children can still only perform actions you allow. Try both settings in the offline demo.
+
+Buttons keep their space while a booking is processed. A brief confirmation appears at the bottom of the screen without moving the weekly menu.

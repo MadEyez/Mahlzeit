@@ -6,7 +6,7 @@ Check what’s for lunch, review your orders and see your meinIBS balance in Mah
 • The “Heute gibt’s” card highlights today’s order and lists available alternatives. Turn off “Nur gebucht” and tap “Umbuchen” on the meal you want. A short message marks days with no meals available.
 • Choose which days of the week to show for each account. The app flags orders on hidden days and menus last fetched at least 48 hours ago.
 • Swipe between weeks, check your balance and filter the menu to show only your orders.
-• Order, change or cancel meals. Review the account, date and meal before confirming.
+• Order, change or cancel meals. You can turn off confirmation prompts per account and separately for student mode.
 • Set student mode permissions for all accounts in this installation. For example, let your child switch an existing meal without allowing new orders or cancellations. By default, children can customise favourites, meal icons and the theme.
 • Choose whether to show meal prices for each account when meinIBS provides them. In student mode, prices and balances are hidden by default. You can enable each separately. A five-digit PIN protects the account menu, which locks again when you leave the app. A waiting period starts after three failed attempts. You can change the PIN by entering the current one.
 • Rate meals and choose from 67 custom 3D dish icons with suggestions and search.
