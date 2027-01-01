@@ -126,8 +126,7 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 ## Funktionen
 
 - **Wochenplan** – Sieh auf einen Blick, was es heute gibt. Wähle die Wochentage oder zeige nur gebuchte Gerichte an. Wenn du einen Tag ausblendest, bleiben deine Bestellungen für diesen Tag bestehen.
-- **Bestellungen** – Standardmäßig bestätigst du jede Bestellung, Umbuchung und Stornierung. „Änderung bestätigt“ erscheint kurz am unteren Bildschirmrand.
-- **Ohne Sicherheitsabfrage buchen** – Aktivierst du diese Option unter **Konto → Einstellungen**, sind Bestellungen, Umbuchungen und Stornierungen für das aktuelle Konto mit einem Tipp verbindlich. Im Schülermodus bleibt die Abfrage aktiv, bis du sie separat unter **Rechte im Schülermodus** für alle Konten ausschaltest. Das gibt keine weiteren Aktionen frei.
+- **Bestellungen** – Bestelle, buche um oder storniere direkt im Wochenplan. Die Sicherheitsabfrage ist standardmäßig aktiv und lässt sich pro Konto sowie separat für den Schülermodus ausschalten.
 - **Mehrere Kinder** – Verwalte mehrere Konten mit eigenen Namen, Farben und Widgets.
 - **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei.
 - **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Ohne Buchung steht bei verfügbaren Gerichten „Keine Bestellung“. Preise und Guthaben bleiben ausgeblendet.
