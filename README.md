@@ -76,7 +76,7 @@ Tippe über den Anmeldefeldern auf **Offline-Demo ansehen**. Probiere mit Mia un
 Unter **Schülermodus** kannst du für Mia oder Ben **Ohne Sicherheitsabfrage buchen** ausprobieren. Für den Demo-Schülermodus stellst du die Rückfrage unter **Rechte im Schülermodus** separat ein.
 
 <details>
-<summary>Wie teste ich Archiv und Widgets ab Version 1.4.0?</summary>
+<summary>Wie teste ich Archiv und Widgets?</summary>
 
 Unter **Archiv → Import testen** kannst du pro Demokonto bis zu zwei weitere Wochen hinzufügen. Du kannst den Import anhalten und fortsetzen. Alle Archivwochen sind schreibgeschützt.
 
@@ -166,7 +166,7 @@ Die [Hinweise von F-Droid](https://f-droid.org/de/docs/Anti-Features/) beziehen 
 
 Benutzername und Passwort gehen direkt an meinIBS. Nur bei **Angemeldet bleiben** speichert Mahlzeit sie verschlüsselt auf dem Gerät. Der Schlüssel liegt im Android Keystore. Die App kann dich dann schon beim Start automatisch anmelden.
 
-Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst. Ab Version 1.4.0 kannst du sie auch offline vor der Anmeldung und am Ende des Wochenplans lesen.
+Pläne bleiben auch ohne automatische Anmeldung lokal gespeichert. Das gilt ebenfalls für Bewertungen, eigene Symbole, Filter und Archiv. In der [Datenschutzerklärung](PRIVACY.md) steht, wie du die Daten löschst. Du kannst sie auch offline lesen, vor der Anmeldung oder am Ende des Wochenplans.
 
 </details>
 
