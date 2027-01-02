@@ -73,6 +73,44 @@ dependencies {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val libraries = variant.runtimeConfiguration.incoming.artifacts.resolvedArtifacts.map { artifacts ->
+            artifacts.map { artifact ->
+                val id = artifact.id.componentIdentifier
+                check(id is ModuleComponentIdentifier) { "Keine Maven-Koordinaten für $id" }
+                "${id.group}:${id.module}:${id.version}"
+            }.distinct().sorted()
+        }
+        val inventory = layout.projectDirectory.file("DEPENDENCIES.txt")
+        val report = layout.buildDirectory.file("reports/release-dependencies.txt")
+        val checkReleaseDependencies = tasks.register("checkReleaseDependencies") {
+            group = "verification"
+            description = "Vergleicht DEPENDENCIES.txt mit den aufgelösten Release-Bibliotheken."
+            inputs.property("libraries", libraries)
+            inputs.file(inventory).withPathSensitivity(PathSensitivity.RELATIVE)
+            outputs.file(report)
+            doLast {
+                val resolved = libraries.get()
+                val listed = inventory.asFile.readLines()
+                report.get().asFile.writeText(resolved.joinToString("\n", postfix = "\n"))
+                check(listed == resolved) {
+                    val duplicates = listed.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+                    buildString {
+                        appendLine("DEPENDENCIES.txt weicht vom releaseRuntimeClasspath ab.")
+                        val missing = resolved - listed
+                        val extra = listed.toSet() - resolved.toSet()
+                        if (missing.isNotEmpty()) appendLine("Fehlende Einträge: $missing")
+                        if (extra.isNotEmpty()) appendLine("Überzählige Einträge: $extra")
+                        if (duplicates.isNotEmpty()) appendLine("Doppelte Einträge: $duplicates")
+                        if (listed != listed.sorted()) appendLine("Die Einträge sind nicht sortiert.")
+                        append("Sortierte Liste zum Vergleich: ${report.get().asFile}")
+                    }
+                }
+            }
+        }
+        tasks.named("check") { dependsOn(checkReleaseDependencies) }
+    }
+
     onVariants { variant ->
         val copyLicenses = tasks.register<CopyLicenseAssets>(
             "copy${variant.name.replaceFirstChar(Char::uppercase)}LicenseAssets"

@@ -2,9 +2,11 @@
 
 Du benötigst JDK 17, Android SDK Platform 37.0 und Android SDK Build Tools 36.0.0.
 Setze `ANDROID_HOME` auf das SDK-Verzeichnis. Führe die Befehle im Projektstamm aus.
-Der Gradle-Wrapper lädt beim ersten Aufruf Gradle und die benötigten Abhängigkeiten.
+Der Wrapper lädt beim ersten Aufruf Gradle. Die Abhängigkeiten lädt Gradle, sobald eine Aufgabe sie benötigt.
 
 ## Debug-App und Tests
+
+Für Build und Tests brauchst du weder ein meinIBS-Konto noch einen Release-Schlüssel. Die Tests verwenden Demo-Daten, synthetische Konten und nachgebildete Portalantworten.
 
 ```sh
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug
@@ -19,17 +21,26 @@ dass nur dieser Emulator verbunden ist. Dann die Tests ausführen.
 ./gradlew connectedDebugAndroidTest
 ```
 
+## Statische Analyse
+
+Führe Android Lint für beide Build-Varianten aus. Die HTML- und XML-Berichte liegen unter `build/reports/` und heißen `lint-results-debug.*` und `lint-results-release.*`. [Android Lint](https://developer.android.com/studio/write/lint)
+
+```sh
+./gradlew lintDebug lintRelease
+```
+
 ## GitHub Actions
 
 [Android CI](https://github.com/MadEyez/Mahlzeit/actions/workflows/ci.yml)
-führt bei jedem Push auf `main` und bei Pull Requests mit JDK 17 folgende Aufgaben aus.
+prüft bei jedem Push auf `main` und bei Pull Requests direkt nach dem Checkout die eingecheckte `gradle-wrapper.jar` mit der [Wrapper-Validierung von Gradle](https://github.com/gradle/actions/blob/main/docs/wrapper-validation.md). Nur bei erfolgreicher Prüfung startet der Build mit JDK 17.
 
 ```sh
 ./gradlew --continue check lintRelease checkFdroidMetadata assembleDebug
 ```
 
-Der Lauf stellt Test- und Lintberichte sowie bei Erfolg die Debug-APK sieben Tage
-lang bereit. Die CI benötigt keinen Release-Schlüssel.
+`check` umfasst die JVM-Tests, `lintDebug`, `checkFdroidMetadata` und `checkReleaseDependencies`. `lintRelease` prüft zusätzlich die Release-Variante. Gerätetests laufen separat.
+
+Das CI-Artefakt `pruefberichte` enthält die erzeugten Test- und Lintberichte sowie `release-dependencies.txt`. Bei Erfolg steht auch die Debug-APK bereit. Die Aufbewahrungsfrist beträgt jeweils sieben Tage.
 
 `--publish` prüft vor dem Build und vor der Veröffentlichung den neuesten
 Push-Lauf von `ci.yml` für den konkreten Commit auf `main`. Nur ein erfolgreicher
@@ -37,6 +48,63 @@ Abschluss erlaubt die Veröffentlichung. Bei laufender CI den Abschluss abwarten
 bei Fehlern die Berichte prüfen und nach erfolgreichem Lauf erneut starten.
 Die GitHub CLI benötigt Lesezugriff auf Actions. Lokale Builds und `--sign`
 bleiben unabhängig von GitHub Actions.
+
+## Abhängigkeiten aktualisieren
+
+[Dependabot](.github/dependabot.yml) bündelt monatliche Versionsvorschläge für GitHub Actions und Gradle in getrennten Pull Requests. Prüfe die Änderungen und die CI-Ergebnisse vor dem Zusammenführen manuell. Bewerte Sicherheitswarnungen zeitnah, unabhängig vom monatlichen Termin.
+
+- Gleiche bei jeder Action die vollständige Commit-SHA mit dem Release-Tag im offiziellen Repository ab. Behalte die Version als Kommentar neben der SHA in [ci.yml](.github/workflows/ci.yml).
+- Vergleiche bei jedem Wrapper-Update vor dem ersten lokalen Build beide SHA-256-Werte mit den [offiziellen Gradle-Prüfsummen](https://gradle.org/release-checksums/). Die Ausgabe von `sha256sum gradle/wrapper/gradle-wrapper.jar` muss zu „Wrapper JAR“ passen. In [gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties) muss `distributionSha256Sum` zur Prüfsumme des in `distributionUrl` angegebenen ZIP-Archivs passen.
+
+### Laufzeitbibliotheken abgleichen
+
+Führe bei jedem Bibliotheksupdate den Abgleich auch lokal aus. Gradle vergleicht [DEPENDENCIES.txt](DEPENDENCIES.txt) mit den tatsächlich aufgelösten Artefakten des `releaseRuntimeClasspath`. Die Liste enthält jede direkte und transitive Bibliothek einmal. Der Abhängigkeitsbaum zeigt zusätzlich, warum Gradle eine bestimmte Version gewählt hat.
+
+```sh
+./gradlew checkReleaseDependencies
+./gradlew dependencies --configuration releaseRuntimeClasspath
+git diff --no-index DEPENDENCIES.txt build/reports/release-dependencies.txt
+```
+
+Ändert ein Dependabot-Pull-Request die aufgelösten Laufzeitbibliotheken, schlägt die Prüfung zunächst fehl, weil Dependabot `DEPENDENCIES.txt` nicht mitführt. Die aktualisierte Liste steht auch bei Abweichungen im CI-Artefakt `pruefberichte` und nach dem lokalen Lauf unter `build/reports/release-dependencies.txt`.
+
+Prüfe die Änderungen und die Lizenzen in [NOTICE.md](NOTICE.md) und [LICENSES](LICENSES/). Übernimm die geprüfte Liste mit `cp build/reports/release-dependencies.txt DEPENDENCIES.txt` und wiederhole `./gradlew checkReleaseDependencies`.
+
+## Berechtigungen der Release-Variante
+
+Prüfe nach Änderungen an Manifest oder Bibliotheken auch die Einträge, die Android aus den Bibliotheken übernimmt.
+
+```sh
+./gradlew processReleaseManifest
+manifest=build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+grep -A2 -E '<(uses-)?permission|android:permission=' "$manifest"
+```
+
+Bei 1.4.1 (36) enthält das zusammengeführte Manifest zwei `uses-permission`-Einträge. Ihre Herkunft steht in `build/outputs/logs/manifest-merger-release-report.txt`.
+
+- `android.permission.INTERNET` stammt aus dem [App-Manifest](src/main/AndroidManifest.xml). Mahlzeit verbindet sich per HTTPS direkt mit meinIBS, um dich anzumelden, Wochenpläne und Archivdaten abzurufen und Bestellungen, Umbuchungen oder Stornos zu übermitteln. Die [Offline-Demo](PRIVACY.md#offline-demo) braucht keine Verbindung.
+- AndroidX Core deklariert und verwendet `org.mensaplan.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` für dynamisch registrierte, nicht exportierte Broadcast-Empfänger. Die Schutzstufe [`signature`](https://developer.android.com/guide/topics/manifest/permission-element#plevel) beschränkt die Berechtigung auf Apps mit demselben Signaturzertifikat.
+
+`android.permission.DUMP` steht am `ProfileInstallReceiver` von AndroidX. [Diese Bedingung](https://developer.android.com/guide/topics/manifest/receiver-element#prmsn) gilt für den Absender eines Broadcasts. Mahlzeit fordert `DUMP` selbst nicht an.
+
+## GitHub-APK prüfen
+
+Lade für dieses Beispiel [Mensaplan-1.4.1.apk](https://github.com/MadEyez/Mahlzeit/releases/download/v1.4.1/Mensaplan-1.4.1.apk) herunter. Führe im Downloadverzeichnis die folgenden Befehle aus und vergleiche die Ergebnisse mit den [Release-Hinweisen zu 1.4.1](https://github.com/MadEyez/Mahlzeit/releases/tag/v1.4.1).
+
+```sh
+apk=Mensaplan-1.4.1.apk
+tools="$ANDROID_HOME/build-tools/36.0.0"
+sha256sum "$apk"
+"$tools/apksigner" verify --verbose --print-certs "$apk"
+"$tools/aapt" dump permissions "$apk"
+```
+
+| Prüfung | Erwarteter SHA-256-Wert für 1.4.1 |
+|---|---|
+| Signierte APK | `0be66b84768b8c9b008b4a69787d94bb4b4be85cc16f33a889dc7796cfc9de10` |
+| Signaturzertifikat (`Signer #1 certificate SHA-256 digest`) | `ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851ebbbc415` |
+
+Der Datei-Hash gilt genau für diesen Download. [`apksigner`](https://developer.android.com/tools/apksigner) muss die Signatur erfolgreich prüfen (`Verifies`) und genau einen Signierer mit dem angegebenen Zertifikatsfingerabdruck ausweisen. Brich die Installation bei Abweichungen ab. Mit `aapt` kannst du die angeforderten Berechtigungen mit dem Manifest oben vergleichen.
 
 ## Reproduzierbaren Build prüfen
 
@@ -53,7 +121,9 @@ unsignierten APKs byteweise und prüft Paketnamen und Version. Bei Erfolg gibt e
 den Commit und die SHA-256-Prüfsumme der unsignierten APK aus. Die temporären
 Builds werden anschließend gelöscht.
 
-Die signierte APK einer Veröffentlichung hat durch die Signatur eine andere Prüfsumme.
+**Lokaler Doppelbuild.** Am 02.01.2027 erzeugte das Skript für [v1.4.1](https://github.com/MadEyez/Mahlzeit/commit/fc3d9e1c65cae4bd566e39905f6d4732d9033719) mit Temurin 17 zwei bytegleiche unsignierte APKs mit SHA-256 `b9608d284cc6d47d15d05aa12a55de4bfb36793c5ea03df67e080b15fe8bddb9`. Die Signatur ändert die Prüfsumme der veröffentlichten Datei.
+
+**Unabhängiger Nachbau.** Das [F-Droid-Bauprotokoll für 1.3.0 (34)](https://f-droid.org/repo/org.mensaplan.app_34.log.gz) bestätigt den erfolgreichen [Vergleich des Nachbaus](https://f-droid.org/docs/Reproducible_Builds/) mit der GitHub-APK vom Tag `v1.3.0`. Dieser Nachweis gilt nur für diese Version. Prüfe bei weiteren Versionen den [Buildstatus](https://f-droid.org/repo/status/build.json) und den [Katalog](https://f-droid.org/packages/org.mensaplan.app/). Ersetze für das zugehörige Protokoll die `34` im Dateinamen durch den jeweiligen Versionscode.
 
 ## Lokal veröffentlichen
 

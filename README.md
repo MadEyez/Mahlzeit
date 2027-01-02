@@ -61,7 +61,7 @@ F-Droid kann Updates automatisch installieren. Je nach Gerät und Einstellungen 
 2. Öffne die heruntergeladene Datei. Wenn Android nachfragt, erlaube dem Browser oder der Dateien-App die Installation aus dieser Quelle.
 3. Tippe auf „Installieren“ und entziehe der verwendeten App anschließend die Freigabe wieder.
 
-In den Release-Hinweisen findest du die Änderungen und die SHA-256-Prüfsummen für APK und Signaturzertifikat.
+In den Release-Hinweisen findest du die Änderungen und die SHA-256-Prüfsummen für APK und Signaturzertifikat. Die [Bauanleitung](BUILD.md#github-apk-prüfen) zeigt an einem Beispiel, wie du beide Werte prüfst.
 
 **Updates** lädst du selbst über denselben Link. Installiere die neue APK über die bisherige Version. Bei einem regulären Update bleiben Konten und Einstellungen erhalten.
 
@@ -208,6 +208,8 @@ Ich bin [MadEyez](https://github.com/MadEyez) und entwickle Mahlzeit als private
 
 Du hast eine Frage zur App oder einen Fehler gefunden? Schreib mir über [GitHub Issues](https://github.com/MadEyez/Mahlzeit/issues). Beiträge sind öffentlich. Lass bitte Namen, Zugangsdaten, Portalantworten und persönliche Screenshots weg.
 
+Eine Sicherheitslücke in Mahlzeit meldest du vertraulich. [Sicherheitsrichtlinie und Meldeweg](SECURITY.md)
+
 ## Teilen
 
 Teile diese Anleitung über das Menü deines Browsers. Um sie auf einem anderen Gerät zu öffnen, scanne den QR-Code mit dessen Kamera.
@@ -224,7 +226,7 @@ Teile diese Anleitung über das Menü deines Browsers. Um sie auf einem anderen 
 [![F-Droid](https://img.shields.io/f-droid/v/org.mensaplan.app?label=F-Droid)](https://f-droid.org/packages/org.mensaplan.app/)
 [![Lizenz](https://img.shields.io/github/license/MadEyez/Mahlzeit?label=Lizenz)](LICENSE)
 
-[Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung und Tests](BUILD.md) · [Lizenz](LICENSE)
+[Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung und Tests](BUILD.md) · [Beiträge](CONTRIBUTING.md) · [Lizenz](LICENSE)
 
 <details>
 <summary>Gerichtssymbole verbessern</summary>

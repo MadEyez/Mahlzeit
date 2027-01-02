@@ -2,7 +2,9 @@
 
 Mahlzeit für Android einschließlich der eigenen Vektorgrafiken, Gericht-Illustrationen und der aus dem Web-Projekt übernommenen Menüregeln wird unter GPL-3.0-or-later bereitgestellt. Siehe LICENSE.
 
-Die Bibliotheken für AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp, Okio, Guava ListenableFuture, JetBrains Annotations und JSpecify werden unter Apache-2.0 verwendet. Ebenso der Gradle Wrapper als Build-Werkzeug. Die genauen Laufzeitkomponenten des ersten Builds sind in DEPENDENCIES.txt verzeichnet. Der Lizenztext steht in LICENSES/Apache-2.0.txt.
+Die Bibliotheken für AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp, Okio, Guava ListenableFuture, JetBrains Annotations und JSpecify werden unter Apache-2.0 verwendet. Ebenso der Gradle Wrapper als Build-Werkzeug. Der Lizenztext steht in LICENSES/Apache-2.0.txt.
+
+DEPENDENCIES.txt enthält die direkten und transitiven Laufzeitbibliotheken, die Gradle für die Release-Variante auflöst (`releaseRuntimeClasspath`). Jede Zeile nennt Gruppe, Modul und Version. Reine Versionsvorgaben wie die Compose BOM, Build-Werkzeuge und Testbibliotheken sind ausgenommen.
 
 Das Kontosymbol (ic_account_circle.xml) stammt aus dem Android Open Source Project, Copyright (C) 2014 The Android Open Source Project, Apache-2.0. Siehe LICENSES/Apache-2.0.txt.
 
