@@ -126,7 +126,7 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         }
         if (it.code in listOf(400, 403, 422)) throw PortalError()
         if (it.code != 200) throw IOException()
-        val obj = Json.parseToJsonElement(it.body!!.string()).jsonObject
+        val obj = Json.parseToJsonElement(it.body.string()).jsonObject
         if (obj["error"]?.toString() !in listOf(null, "null", "false", "0", "\"\"")) {
             throw PortalError()
         }

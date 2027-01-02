@@ -13,8 +13,8 @@ internal fun assignAccents(ids: Set<String>, saved: Map<String, *>): Map<String,
         AccountAccent.entries.find { it.name == saved[id] }?.let { result[id] = it }
     }
     for (id in ids) {
-        result.getOrPut(id) {
-            AccountAccent.entries.minBy { accent -> result.values.count { it == accent } }
+        if (id !in result) {
+            result[id] = AccountAccent.entries.minBy { accent -> result.values.count { it == accent } }
         }
     }
     return result

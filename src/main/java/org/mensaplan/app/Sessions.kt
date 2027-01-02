@@ -16,7 +16,7 @@ class Sessions(private val create: () -> Portal = { Portal() }) {
         candidate.login(user, password)
         return candidate
     }
-    fun restore(user: String) { clients.getOrPut(user) { create() } }
+    fun restore(user: String) { if (user !in clients) clients[user] = create() }
 
     // Only read operations may renew a session. Never replay a change.
     fun read(user: String, start: java.time.LocalDate, password: () -> String?): Week {

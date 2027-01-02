@@ -874,7 +874,7 @@ private fun Import(vm: PlanModel) {
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Text("Vergangene Wochen direkt von meinIBS laden und lokal speichern. Du kannst den Import anhalten und im Archiv fortsetzen.")
             OutlinedTextField(first, { first = it }, label = { Text("Ab Datum (JJJJ-MM-TT)") }, singleLine = true, isError = !valid)
-            if (valid) Text(archiveWeeks(date!!, monday(today())).size.toString() + " Wochen bis letzte Woche")
+            if (valid) Text(archiveWeeks(date, monday(today())).size.toString() + " Wochen bis letzte Woche")
         } }, confirmButton = { Button({ vm.importFrom(date!!) }, enabled = valid) { Text("Importieren") } },
         dismissButton = { TextButton(vm::skip) { Text("Später") } })
 }

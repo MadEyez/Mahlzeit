@@ -1,5 +1,6 @@
 package org.mensaplan.app
 
+import java.net.InetAddress
 import java.security.KeyPairGenerator
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
@@ -28,9 +29,13 @@ class PortalTlsTest {
         val intermediates = listOfNotNull(issuer?.certificate).toTypedArray()
         val identity = HandshakeCertificates.Builder().heldCertificate(leaf, *intermediates).build()
         val trust = HandshakeCertificates.Builder().addTrustedCertificate(trusted.certificate).build()
-        val client = OkHttpClient.Builder().sslSocketFactory(trust.sslSocketFactory(), trust.trustManager)
+        val loopback = InetAddress.getByAddress("localhost", byteArrayOf(127, 0, 0, 1))
+        val client = OkHttpClient.Builder()
+            .dns { listOf(loopback) }
+            .sslSocketFactory(trust.sslSocketFactory(), trust.trustManager)
         MockWebServer().use { mock ->
             mock.useHttps(identity.sslSocketFactory(), false)
+            mock.start(loopback, 0)
             mock.enqueue(MockResponse().setBody("""{"token":"test"}"""))
             test(mock, Portal(mock.url("/").toString(), client))
         }
@@ -63,8 +68,9 @@ class PortalTlsTest {
 
     @Test fun stillChecksHostname() {
         val leaf = HeldCertificate.Builder().addSubjectAlternativeName("other.invalid").signedBy(root).build()
-        server(leaf) { _, portal ->
+        server(leaf) { mock, portal ->
             assertThrows(SSLPeerUnverifiedException::class.java) { portal.login("example", "synthetic") }
+            assertEquals(0, mock.requestCount)
         }
     }
 
@@ -84,8 +90,9 @@ class PortalTlsTest {
     @Test fun stillRejectsUntrustedIssuer() {
         val other = HeldCertificate.Builder().certificateAuthority(0).build()
         val leaf = HeldCertificate.Builder().addSubjectAlternativeName("localhost").signedBy(other).build()
-        server(leaf, other) { _, portal ->
+        server(leaf, other) { mock, portal ->
             assertThrows(SSLHandshakeException::class.java) { portal.login("example", "synthetic") }
+            assertEquals(0, mock.requestCount)
         }
     }
 
