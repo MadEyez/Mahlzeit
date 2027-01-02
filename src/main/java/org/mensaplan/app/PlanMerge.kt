@@ -47,7 +47,15 @@ internal fun verifyChange(before: Week, target: Meal, after: Week?): Outcome {
         if (old.line != target.line && !old.booked) old.copy(price = new.price) == new
         else old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new
     }
-    if (verified) return Outcome(after.preserve(before), ChangeStatus.VERIFIED)
+    if (verified) {
+        // Compare each involved line with itself, never the two dishes of a
+        // rebooking with each other. A missing price is not a monetary amount.
+        val priceChanged = previous.any { old ->
+            val new = byLine.getValue(old.line)
+            (old.booked || new.booked) && old.price != null && new.price != null && old.price != new.price
+        }
+        return Outcome(after.preserve(before), ChangeStatus.VERIFIED, priceChanged)
+    }
     val unresolved = after.copy(uncertainDays = setOf(date))
     return Outcome(unresolved.preserve(before), ChangeStatus.UNKNOWN)
 }

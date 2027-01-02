@@ -95,4 +95,25 @@ class PlanMergeTest {
         val dated = Week(monday.date, listOf(monday), stamp = 123456L)
         assertEquals(123456L, Json.decodeFromString<Week>(Json.encodeToString(dated)).stamp)
     }
+
+    @Test fun rebookingChecksOnlyPricesOnTheTwoInvolvedLines() {
+        val first = monday.copy(price = "3,50 €")
+        val second = friday.copy(date = first.date, line = "2", title = "Reis", price = "4,00 €")
+        val third = second.copy(line = "3", title = "Salat", price = "2,00 €")
+        val before = old.copy(meals = listOf(first, second, third))
+        fun rebook(oldPrice: String? = first.price, newPrice: String? = second.price): Outcome {
+            val after = old.copy(meals = listOf(
+                third.copy(price = "2,50 €"), second.copy(booked = true, quantity = 1, price = newPrice),
+                first.copy(booked = false, quantity = 0, price = oldPrice)
+            ))
+            return verifyChange(before, second, after).also { assertEquals(ChangeStatus.VERIFIED, it.status) }
+        }
+        assertFalse(rebook().priceChanged)
+        assertFalse(rebook(newPrice = null).priceChanged)
+        assertTrue(rebook(oldPrice = "3,75 €").priceChanged)
+        assertTrue(rebook(newPrice = "4,50 €").priceChanged)
+        val uncertain = verifyChange(before, second, before.copy(meals = listOf(first.copy(price = "4,00 €"))))
+        assertEquals(ChangeStatus.UNKNOWN, uncertain.status)
+        assertFalse(uncertain.priceChanged)
+    }
 }

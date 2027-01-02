@@ -119,15 +119,22 @@ Alle Bilder zeigen Beispieldaten. Tippe auf ein Bild, um es zu vergrößern.
 ## Funktionen
 
 - **Wochenplan** – Sieh auf einen Blick, was es heute gibt. Wähle die Wochentage oder zeige nur gebuchte Gerichte an. Wenn du einen Tag ausblendest, bleiben deine Bestellungen für diesen Tag bestehen.
-- **Bestellungen** – Standardmäßig bestätigst du jede Bestellung, Umbuchung und Stornierung. „Änderung bestätigt“ erscheint kurz am unteren Bildschirmrand.
+- **Bestellungen** – Standardmäßig bestätigst du jede Bestellung, Umbuchung und Stornierung. „Änderung bestätigt“ erscheint normalerweise kurz am unteren Bildschirmrand. Wenn du Preise eingeblendet hast und sich ein Menüpreis bei der Nachprüfung geändert hat, bleibt ein Hinweis im Plan sichtbar. Prüfe den Preis im Portal. Die Bestellung ist bestätigt.
 - **Sicherheitsabfrage** – Unter „Konto“ → „Einstellungen“ kannst du „Ohne Sicherheitsabfrage buchen“ aktivieren. Dann sind Bestellungen, Umbuchungen und Stornierungen für das aktuelle Konto mit einem Tipp verbindlich. Im Schülermodus bleibt die Abfrage aktiv, bis du sie separat unter „Rechte im Schülermodus“ für alle Konten ausschaltest. Das gibt keine weiteren Aktionen frei.
 - **Mehrere Kinder** – Verwalte mehrere Konten mit eigenen Namen, Farben und Widgets.
-- **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei.
+- **Schülermodus mit PIN** – Lege für alle Konten auf dem Gerät fest, ob dein Kind bestellen, umbuchen oder stornieren darf. Preise und Guthaben gibst du getrennt frei. Im Plan und bei der Bestätigung sieht dein Kind den Anzeigenamen, Vornamen oder ein Kontokürzel. Die Anmeldekennung bleibt verborgen.
 - **Widgets** – Sieh auf dem Startbildschirm, was heute und morgen gebucht ist. Ohne Buchung steht bei verfügbaren Gerichten „Keine Bestellung“. Preise und Guthaben bleiben ausgeblendet.
 - **Gerichtsbilder und Bewertungen** – Wähle aus 67 Motiven und bewerte die Gerichte.
 - **Offline-Archiv** – Lies gespeicherte Pläne ohne Internet. Ab 48 Stunden warnt die App vor veralteten Plänen.
 
 ## Hilfe
+
+<details>
+<summary>Die Abmeldung konnte nicht vollständig gespeichert werden. Was jetzt?</summary>
+
+Prüfe den freien Speicherplatz und öffne die App erneut. Bis die App die Abmeldung abschließen kann, bleiben der alte Plan und die zugehörigen Widgets gesperrt. Dein Archiv bleibt erhalten, wenn du beim Abmelden keine Löschung gewählt hast.
+
+</details>
 
 <details>
 <summary>Warum sieht meine App anders aus als auf den Bildern?</summary>

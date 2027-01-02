@@ -287,14 +287,14 @@ internal fun Accounts(
             }
             others.forEach { name ->
                 val badge by produceState<AccountBadge?>(null, name) { value = vm.switchBadge(name) }
-                Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Konto wechseln") {
+                Row(Modifier.fillMaxWidth().clickable(enabled = badge != null, onClickLabel = "Konto wechseln") {
                     close()
                     vm.switchTo(name)
                 }.padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     badge?.let { Initial(it.label, it.accent) }
                         ?: Icon(painterResource(R.drawable.ic_account_circle), null, Modifier.size(38.dp))
-                    Text(badge?.label ?: name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(badge?.label ?: "Konto wird geladen …", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Text("›", fontSize = 24.sp)
                 }
             }

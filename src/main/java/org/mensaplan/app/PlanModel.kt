@@ -27,10 +27,24 @@ class PlanModel internal constructor(
     internal val demoAccount get() = demo?.account
     val remembered get() = account?.let(vault::containsId) == true
     private class RemovalFailed : Exception()
+    private class SelectionFailed : Exception()
 
-    private suspend fun removeLogin(id: String, all: Boolean = false) {
-        val removed = withContext(Dispatchers.IO) { if (all) vault.clear() else vault.removeId(id) }
+    private suspend fun removeLogin(id: String) {
+        val removed = withContext(Dispatchers.IO) { vault.removeId(id) }
         if (!removed) throw RemovalFailed()
+    }
+
+    // Keep the barrier until both stores agree. Retrying local cleanup never
+    // contacts the portal and never erases an archive.
+    private suspend fun finishPendingLogout(): Boolean {
+        val finished = withContext(Dispatchers.IO) {
+            val id = vault.pendingLogout ?: return@withContext true
+            val selectionCleared = settings.saveLastAccount(null)
+            val widgetsCleared = context.removeWidgetAccount(id, id == ALL_ACCOUNTS)
+            selectionCleared && widgetsCleared && vault.finishLogout()
+        }
+        if (!finished) notice = "Abmeldung noch nicht vollständig gespeichert. Bitte Speicherplatz prüfen und die App erneut öffnen."
+        return finished
     }
 
     fun forget() = runTask {
@@ -52,7 +66,7 @@ class PlanModel internal constructor(
         } catch (rejected: CredentialsRejected) {
             // Only a rejected automatic login invalidates this saved password.
             sessions.remove(name)
-            context.removeWidgetAccount(accountId(name), false)
+            withContext(Dispatchers.IO) { context.removeWidgetAccount(accountId(name), false) }
             online = false
             refreshed = false
             removeLogin(accountId(name))
@@ -307,20 +321,25 @@ class PlanModel internal constructor(
     private var plan by mutableStateOf<ActivePlan?>(null)
     internal val accent get() = demoAccount?.accent ?: plan?.accent ?: AccountAccent.DENIM
     internal val account get() = plan?.store?.id
-    val headerName: String get() = demoAccount?.label ?:
-        sessions.displayName(user, preference("alias")).ifBlank { accountLabel }
+    val headerName: String get() {
+        demoAccount?.let { return it.label }
+        if (student) return accountLabel
+        return sessions.displayName(user, preference("alias")).ifBlank { accountLabel }
+    }
     val accountLabel: String get() {
         demoAccount?.let { return "${it.label} · Offline-Demo" }
         val alias = sessions.displayName(user, preference("alias"))
+        if (student) return studentAccountLabel(alias, account.orEmpty())
         val id = user.ifEmpty { "Offline · " + account.orEmpty().take(6).uppercase() }
         return if (alias.isBlank()) id else "$alias · $id"
     }
     internal suspend fun switchBadge(name: String): AccountBadge {
+        val id = accountId(name)
         val (alias, accent) = withContext(PlanStore.io) {
-            val id = accountId(name)
             PlanStore(context, id).preference("alias") to context.accountAccent(id)
         }
         val label = sessions.displayName(name, alias)
+        if (student) return AccountBadge(studentAccountLabel(label, id, distinguish = true), accent)
         return AccountBadge(if (label.isBlank()) name else "$label · $name", accent)
     }
     val sample get() = demo != null
@@ -371,6 +390,7 @@ class PlanModel internal constructor(
     init {
         runTask {
             restoreAttempts()
+            if (!finishPendingLogout()) return@runTask
             val id = settings.getString("last", null)
             val start = initialWeek(today())
             if (id != null) {
@@ -402,6 +422,9 @@ class PlanModel internal constructor(
             val week = store.week(start) ?: index.dates.lastOrNull()?.let(store::week)
             LoadedPlan(store, index, context.accountAccent(id), week)
         }
+        val switching = settings.getString("last", null) != id
+        if (switching && !withContext(Dispatchers.IO) { settings.saveLastAccount(id) })
+            throw SelectionFailed()
         plan = ActivePlan(loaded.store, loaded.index, loaded.accent)
         week = loaded.week
         user = ""
@@ -412,10 +435,7 @@ class PlanModel internal constructor(
         reconfigureWidget = null
         setup = false
         loginScreen = loaded.week == null
-        if (settings.getString("last", null) != id) {
-            withContext(Dispatchers.IO) { settings.commitResult { putString("last", id) } }
-            if (deviceStudent) context.refreshWidgets()
-        }
+        if (switching && deviceStudent) context.refreshWidgets()
     }
 
     internal suspend fun cached(start: LocalDate): Week? {
@@ -486,6 +506,8 @@ class PlanModel internal constructor(
             catch (e: CancellationException) { throw e }
             catch (_: RemovalFailed) {
                 notice = "Gespeicherte Anmeldung konnte nicht gelöscht werden."
+            } catch (_: SelectionFailed) {
+                notice = "Kontowechsel konnte nicht gespeichert werden. Bitte Speicherplatz prüfen."
             } catch (_: PlanStore.ImportFailed) {
                 notice = "Archiv konnte nicht gespeichert werden. Import angehalten."
             } catch (_: CredentialsRejected) {
@@ -524,6 +546,7 @@ class PlanModel internal constructor(
     }
 
     fun login(user: String, password: String, rememberLogin: Boolean) = runTask {
+        if (!finishPendingLogout()) return@runTask
         val name = user.trim()
         val client = withContext(Dispatchers.IO) { sessions.authenticate(name, password) }
         if (rememberLogin) {
@@ -573,6 +596,7 @@ class PlanModel internal constructor(
         val start = monday(today())
         if (sample) exitDemo()
         runTask {
+            if (!finishPendingLogout()) return@runTask
             if (target != account && name != null) {
                 activate(name, start)
             } else {
@@ -698,11 +722,9 @@ class PlanModel internal constructor(
     fun logout(erase: Boolean, all: Boolean = false) = runTask {
         val currentPlan = plan ?: return@runTask
         val store = currentPlan.store
-        removeLogin(store.id, all)
+        if (!withContext(Dispatchers.IO) { vault.beginLogout(store.id, all) }) throw RemovalFailed()
         currentPlan.closed = true
         if (erase) currentPlan.erased = true
-        withContext(Dispatchers.IO) { settings.commitResult { remove("last") } }
-        context.removeWidgetAccount(account, all)
         if (all) sessions.clear() else sessions.remove(user)
         user = ""
         plan = null
@@ -715,10 +737,12 @@ class PlanModel internal constructor(
         confirm = null
         icons = null
         reconfigureWidget = null
+        val finished = finishPendingLogout()
         if (erase && !withContext(PlanStore.io) { store.clear() }) {
-            notice = "Pläne und Bewertungen konnten nicht gelöscht werden."
+            notice = (notice + " Pläne und Bewertungen konnten nicht gelöscht werden.").trim()
+            return@runTask
         }
-        users.firstOrNull()?.let { activate(it) }
+        if (finished) users.firstOrNull()?.let { activate(it) }
     }
     private suspend fun fetch(start: LocalDate) {
         demo?.let {
@@ -847,7 +871,11 @@ class PlanModel internal constructor(
             loadingWeek = shown.start
             val result = withContext(Dispatchers.IO) { portal.change(shown, target) }
             if (result.status == ChangeStatus.VERIFIED) {
-                bookingConfirmation = BookingConfirmation(result.status.message)
+                if (result.priceChanged && showPrices) {
+                    notice = "${result.status.message} Der Menüpreis hat sich geändert. Bitte im Portal prüfen."
+                } else {
+                    bookingConfirmation = BookingConfirmation(result.status.message)
+                }
             } else {
                 notice = result.status.message
             }

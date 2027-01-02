@@ -78,25 +78,38 @@ internal fun orderedWidgetAccounts(last: String?, student: Boolean, known: Set<S
     }
 }
 
-private fun Context.accounts() = widgetAccounts(settings.getString("last", null),
-    settings.getBoolean("student", false), widgets.getStringSet("accounts", null).orEmpty())
+// The launcher can start before the app has finished a pending sign-out.
+private fun Context.accounts(): Set<String> {
+    val allowed = widgetAccounts(settings.getString("last", null),
+        settings.getBoolean("student", false), widgets.getStringSet("accounts", null).orEmpty())
+    return when (val blocked = LoginVault(this).pendingLogout) {
+        null -> allowed
+        ALL_ACCOUNTS -> emptySet()
+        else -> allowed - blocked
+    }
+}
 
 @WorkerThread
-private fun Context.accountLabel(store: PlanStore, count: Int = accounts().size) =
-    store.preference("alias").takeIf { it.isNotBlank() }
-        ?: if (count == 1) getString(R.string.app_name) else "Konto ${store.id.take(6).uppercase()}"
+private fun Context.accountLabel(store: PlanStore, count: Int = accounts().size): String {
+    val alias = store.preference("alias")
+    if (alias.isBlank()) return if (count == 1) getString(R.string.app_name) else "Konto ${store.id.take(6).uppercase()}"
+    return if (settings.getBoolean("student", false)) studentAccountLabel(alias, store.id) else alias
+}
 
 internal fun Context.registerWidgetAccount(account: String) {
     val known = widgets.getStringSet("accounts", null).orEmpty()
     if (account !in known) widgets.edit { putStringSet("accounts", known + account) }
 }
 
-internal fun Context.removeWidgetAccount(account: String?, all: Boolean) {
+@WorkerThread
+internal fun Context.removeWidgetAccount(account: String?, all: Boolean): Boolean {
     val known = widgets.getStringSet("accounts", null).orEmpty()
     val remaining = if (all) emptySet() else known - setOfNotNull(account)
-    widgets.edit { putStringSet("accounts", remaining) }
+    if (!widgets.commitChecked({ putStringSet("accounts", remaining) },
+            { putStringSet("accounts", known) })) return false
     releaseAccent(account, all)
     refreshWidgets()
+    return true
 }
 
 // Example selections live only on the widget ID. They never enter the real account index.
@@ -389,8 +402,9 @@ private data class WidgetSetupState(
 private fun Context.loadWidgetSetupState(id: Int): WidgetSetupState {
     val dark = darkWidget()
     val student = settings.getBoolean("student", false)
-    val last = settings.getString("last", null)
-    val ordered = orderedWidgetAccounts(last, student, widgets.getStringSet("accounts", null).orEmpty())
+    val allowed = accounts()
+    val last = settings.getString("last", null)?.takeIf { it in allowed }
+    val ordered = orderedWidgetAccounts(last, student, allowed)
     val allowExample = !student && ordered.isEmpty() &&
         (widgetSelection(id) == null || selectedExampleWidget(id) != null)
     val choices = ordered.map { key ->

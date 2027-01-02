@@ -315,4 +315,26 @@ class PortalTest {
             }
         }
     }
+
+    @Test fun priceBeforeWriteStopsOrderAndPriceAfterWriteNeverReplaysIt() = server { mock, client ->
+        fun priced(selected: Int, price: String) = body(selected)
+            .replaceFirst("\"menuName\"", "\"menuPrice\":$price,\"menuName\"")
+        val original = priced(0, "3.50")
+        val shown = parseWeek(Json.parseToJsonElement(original).jsonObject, start)
+        mock.enqueue(MockResponse().setBody(priced(0, "4.00")))
+        val stopped = client.change(shown, shown.meals.first())
+        assertEquals(ChangeStatus.CHANGED, stopped.status)
+        assertFalse(stopped.priceChanged)
+        assertEquals(2, mock.requestCount)
+
+        mock.enqueue(MockResponse().setBody(original))
+        mock.enqueue(MockResponse())
+        mock.enqueue(MockResponse().setBody(priced(1, "4.00")))
+        val confirmed = client.change(shown, shown.meals.first())
+        assertEquals(ChangeStatus.VERIFIED, confirmed.status)
+        assertTrue(confirmed.priceChanged)
+        assertEquals("4,00 €", confirmed.week.meals.first().price)
+        assertEquals(5, mock.requestCount)
+        assertEquals(1, List(4) { mock.takeRequest().path }.count { it!!.startsWith("/place_order/") })
+    }
 }

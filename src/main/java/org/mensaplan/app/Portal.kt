@@ -82,7 +82,7 @@ enum class ChangeStatus(val message: String) {
     VERIFIED("Änderung bestätigt."),
     UNKNOWN("Änderung unklar. Nicht wiederholen. Bitte zuerst im meinIBS-Portal prüfen.")
 }
-data class Outcome(val week: Week, val status: ChangeStatus)
+data class Outcome(val week: Week, val status: ChangeStatus, val priceChanged: Boolean = false)
 
 class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/skitbs_mobile/v1/",
              builder: OkHttpClient.Builder = OkHttpClient.Builder()) {

@@ -65,7 +65,7 @@ class StabilityTest {
 
     @After fun cleanUp() {
         if (!prepared) return
-        entries.edit().remove(a).commit()
+        vault.clear()
         settings.edit().remove("last").remove("student").remove("studentPermissions")
             .putString("appearance", originalAppearance).commit()
         widgets.edit().remove("id:201").remove("id:202").putStringSet("accounts", originalAccounts).commit()
@@ -1206,5 +1206,174 @@ class StabilityTest {
         assertEquals(a, model.account)
         assertEquals(before, requests.size)
         assertTrue(requests.none { it.contains("_order/") })
+    }
+
+    @Test fun failedLogoutSelectionWriteKeepsOfflinePlanAndWidgetsLockedUntilRecovery() {
+        // Leave the previous setting on disk, as after a process restart.
+        val unavailable = object : SharedPreferences by settings {
+            override fun edit(): SharedPreferences.Editor {
+                val real = settings.edit()
+                return object : SharedPreferences.Editor by real {
+                    override fun commit() = false
+                }
+            }
+        }
+        respond(auth)
+        respond(plan())
+        val model = load(unavailable)
+        val saved = requireNotNull(model.week)
+        instrumentation.runOnMainSync { model.logout(erase = false) }
+        awaitIdle(model)
+        assertFalse(model.active)
+        assertFalse(vault.contains(name))
+        assertTrue(model.notice.contains("Abmeldung"))
+        assertEquals(a, settings.getString("last", null))
+        assertEquals(a, vault.pendingLogout)
+        assertNull(app.widgetAccount(201))
+
+        val failedRestart = load(unavailable)
+        assertTrue(failedRestart.loginScreen)
+        assertNull(failedRestart.week)
+        runBlocking(Dispatchers.Main) { failedRestart.openWidget(201) }
+        assertFalse(failedRestart.active)
+        assertNull(app.widgetAccount(201))
+
+        val restored = load()
+        assertTrue(restored.loginScreen)
+        assertNull(restored.week)
+        assertNull(vault.pendingLogout)
+        assertFalse(settings.contains("last"))
+        assertNull(app.widgetAccount(201))
+        assertEquals(saved, PlanStore(app, a).week(start))
+        assertEquals(2, requests.size)
+
+        respond(auth)
+        respond(plan())
+        instrumentation.runOnMainSync { restored.login(name, "synthetic", false) }
+        awaitIdle(restored)
+        assertTrue(restored.live)
+        assertEquals(a, app.widgetAccount(201))
+    }
+
+    @Test fun interruptedLogoutOfAllAccountsBlocksWidgetsAndPreservesArchives() {
+        settings.edit().putBoolean("student", false).commit()
+        val saved = Week(start.toString(), listOf(Meal(firstDay.toString(), "1", "Beispiel", true)))
+        for (id in listOf(a, b)) assertTrue(PlanStore(app, id).save(saved))
+        vault.save("synthetic-b", "test")
+        assertTrue(vault.beginLogout(a, all = true))
+        assertNull(app.widgetAccount(201))
+        assertNull(app.widgetAccount(202))
+        val restored = load()
+        assertTrue(restored.users.isEmpty())
+        assertNull(restored.week)
+        assertTrue(restored.loginScreen)
+        assertTrue(entries.all.isEmpty())
+        assertNull(app.widgetAccount(201))
+        assertNull(app.widgetAccount(202))
+        for (id in listOf(a, b)) assertEquals(saved, PlanStore(app, id).week(start))
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun logoutWithoutSavedPasswordErasesOnlyTheSelectedArchive() {
+        settings.edit().putBoolean("student", false).commit()
+        vault.remove(name)
+        val saved = Week(start.toString(), listOf(Meal(firstDay.toString(), "1", "Beispiel", true)))
+        for (id in listOf(a, b)) assertTrue(PlanStore(app, id).save(saved))
+        val model = load()
+        assertFalse(model.remembered)
+        instrumentation.runOnMainSync { model.logout(erase = true) }
+        awaitIdle(model)
+        assertFalse(model.active)
+        assertNull(vault.pendingLogout)
+        assertFalse(settings.contains("last"))
+        assertNull(app.widgetAccount(201))
+        assertEquals(b, app.widgetAccount(202))
+        assertNull(PlanStore(app, a).week(start))
+        assertEquals(saved, PlanStore(app, b).week(start))
+        assertNull(load().week)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun failedAccountSelectionPreservesPreviousPlanAndWidget() {
+        settings.edit().putBoolean("student", false).commit()
+        respond(auth)
+        respond(plan())
+        val model = load(FailedWrites(settings))
+        val shown = requireNotNull(model.week)
+        runBlocking(Dispatchers.Main) { model.openWidget(202) }
+        assertEquals(name, model.user)
+        assertEquals(a, model.account)
+        assertEquals(shown, model.week)
+        assertEquals(a, settings.getString("last", null))
+        assertEquals(a, app.widgetAccount(201))
+        assertTrue(model.notice.contains("Kontowechsel"))
+    }
+
+    @Test fun studentLabelsHideLoginWithAliasWithoutAliasAndOffline() {
+        val store = PlanStore(app, a)
+        store.put("alias", "Beispiel")
+        respond(auth)
+        respond(plan())
+        val model = load()
+        assertTrue(model.student)
+        assertEquals("Beispiel", model.headerName)
+        assertEquals(model.headerName, model.accountLabel)
+        PlanStore(app, b).put("alias", "Beispiel")
+        val other = runBlocking { model.switchBadge("synthetic-b") }
+        assertEquals("Beispiel · " + b.take(6).uppercase(), other.label)
+        instrumentation.runOnMainSync { model.saveAlias("") }
+        assertEquals("Konto " + a.take(6).uppercase(), model.accountLabel)
+        assertEquals(model.headerName, model.accountLabel)
+        instrumentation.runOnMainSync { model.saveAlias(name) }
+        runBlocking(PlanStore.io) { }
+        assertFalse(name in model.accountLabel)
+        vault.remove(name)
+        val offline = load()
+        assertFalse(offline.online)
+        assertFalse(name in offline.accountLabel)
+        settings.edit().putBoolean("student", false).commit()
+        store.put("alias", "Beispiel")
+        vault.save(name, "synthetic")
+        respond(auth)
+        respond(plan())
+        val parent = load()
+        assertEquals("Beispiel · $name", parent.accountLabel)
+        assertEquals("Beispiel", parent.headerName)
+    }
+
+    @Test fun confirmedPriceChangeRespectsParentAndStudentVisibilityWithoutRepeatingOrder() {
+        fun priced(booked: Boolean, price: String) = plan(booked, false)
+            .replaceFirst("\"menuName\"", "\"menuPrice\":$price,\"menuName\"")
+        for (student in listOf(true, false)) for (visible in listOf(true, false)) {
+            val rights = mutableSetOf(StudentPermission.ORDER.name)
+            if (student && visible) rights.add(StudentPermission.PRICES.name)
+            settings.edit().putBoolean("student", student).putStringSet("studentPermissions", rights).commit()
+            PlanStore(app, a).put("prices", (student != visible).toString())
+            respond(auth)
+            respond(priced(false, "3.50"))
+            val model = load()
+            assertEquals(visible, model.showPrices)
+            val target = model.week!!.meals.single()
+            val oldCount = requests.size
+            respond(priced(false, "3.50"))
+            respond()
+            respond(priced(true, "4.00"))
+            instrumentation.runOnMainSync {
+                model.requestBooking(target, BookingAction.ORDER)
+                model.submit()
+            }
+            awaitIdle(model)
+            assertEquals(1, requests.drop(oldCount).count { it.startsWith("/place_order/") })
+            assertTrue(model.week!!.meals.single().booked)
+            assertEquals("4,00 €", model.week!!.meals.single().price)
+            if (visible) {
+                assertTrue(model.notice.startsWith(ChangeStatus.VERIFIED.message))
+                assertTrue("Menüpreis" in model.notice)
+                assertNull(model.bookingConfirmation)
+            } else {
+                assertEquals("", model.notice)
+                assertEquals(ChangeStatus.VERIFIED.message, model.bookingConfirmation?.message)
+            }
+        }
     }
 }

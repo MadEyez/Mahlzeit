@@ -30,6 +30,12 @@ internal fun SharedPreferences.commitChecked(
 }
 
 @WorkerThread
+internal fun SharedPreferences.saveLastAccount(id: String?): Boolean {
+    val previous = getString("last", null)
+    return commitChecked({ putString("last", id) }, { putString("last", previous) })
+}
+
+@WorkerThread
 internal fun SharedPreferences.saveStudentMode(enabled: Boolean): Boolean {
     val previous = if (contains("student")) getBoolean("student", false) else null
     return commitChecked({ putBoolean("student", enabled) }, {

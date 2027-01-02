@@ -95,4 +95,24 @@ class CheckedPreferencesTest {
         assertEquals(2, prefs.commitCalls)
         assertEquals(0, prefs.applyCalls)
     }
+
+    @Test fun failedLogoutNeverLeavesAPartialBarrierOrDropsAnotherLogin() {
+        for (all in listOf(false, true)) {
+            val initial = mapOf("a" to "first", "b" to "second")
+            val prefs = FailingPreferences(initial, failNextCommit = true)
+            val vault = LoginVault(prefs, "test")
+            assertFalse(vault.beginLogout("a", all))
+            assertEquals(initial, prefs.all)
+            assertTrue(vault.beginLogout("a", all))
+            assertFalse(vault.containsId("a"))
+            assertEquals(!all, vault.containsId("b"))
+            val marker = if (all) ALL_ACCOUNTS else "a"
+            assertEquals(marker, vault.pendingLogout)
+            prefs.failNextCommit = true
+            assertFalse(vault.finishLogout())
+            assertEquals(marker, vault.pendingLogout)
+            assertTrue(vault.finishLogout())
+            assertNull(vault.pendingLogout)
+        }
+    }
 }

@@ -15,6 +15,9 @@ import kotlinx.serialization.json.*
 
 class VaultUnavailable : Exception()
 
+internal const val ALL_ACCOUNTS = "*"
+private const val PENDING_LOGOUT = "pendingLogout"
+
 class LoginVault internal constructor(private val entries: SharedPreferences, private val alias: String) {
     constructor(context: Context, alias: String = "persistent-login-v1") :
         this(context.getSharedPreferences(alias, Context.MODE_PRIVATE), alias)
@@ -64,6 +67,7 @@ class LoginVault internal constructor(private val entries: SharedPreferences, pr
     }
     fun username(id: String) = record(id).getValue("user").jsonPrimitive.content
     fun restore(): List<String> = entries.all.keys.mapNotNull { id ->
+        if (id == PENDING_LOGOUT) return@mapNotNull null
         try { username(id) } catch (_: VaultUnavailable) { null }
     }
     fun containsId(id: String) = entries.contains(id)
@@ -86,6 +90,27 @@ class LoginVault internal constructor(private val entries: SharedPreferences, pr
     fun removeId(id: String) = replace(id, null)
     @WorkerThread
     fun remove(user: String) = removeId(accountId(user))
+
+    // The credentials and the barrier against restoring an old offline selection
+    // must change in the same commit, even for an account without a saved login.
+    internal val pendingLogout get() = entries.getString(PENDING_LOGOUT, null)
+
+    @WorkerThread
+    internal fun beginLogout(id: String, all: Boolean): Boolean {
+        if (pendingLogout != null) return false
+        val previous = if (all) entries.all else mapOf(id to entries.getString(id, null))
+        return entries.commitChecked({
+            if (all) clear() else remove(id)
+            putString(PENDING_LOGOUT, if (all) ALL_ACCOUNTS else id)
+        }, {
+            remove(PENDING_LOGOUT)
+            previous.forEach { (key, value) -> if (value is String) putString(key, value) }
+        })
+    }
+
+    @WorkerThread
+    internal fun finishLogout() = replace(PENDING_LOGOUT, null)
+
     @WorkerThread
     fun clear(): Boolean {
         val previous = entries.all.mapNotNull { (id, value) -> (value as? String)?.let { id to it } }

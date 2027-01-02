@@ -46,7 +46,9 @@ Für ein Beispielwidget speichert die App nur die Auswahl Mia oder Ben zur Widge
 
 Richte die App mit deinem Kind ein. Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten nutzen. Ohne Schülermodus sind verbindliche Änderungen möglich. Im Schülermodus sind Neubestellungen, Umbuchungen und Stornos zunächst gesperrt. Du kannst sie einzeln erlauben und für die erlaubten Aktionen die Sicherheitsabfrage im Schülermodus geräteweit ausschalten. Anfangs sind Favoriten, Symbole und Erscheinungsbild freigegeben.
 
-Preise und Guthaben sind im Schülermodus zunächst verborgen und lassen sich getrennt freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Plan. Die App zeigt nur Preise an, die meinIBS für das jeweilige Gericht liefert.
+Preise und Guthaben sind im Schülermodus zunächst verborgen und lassen sich getrennt freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Plan. Die App zeigt nur Preise an, die meinIBS für das jeweilige Gericht liefert. Ein Hinweis auf geänderte Menüpreise nach einer bestätigten Buchung erscheint nur bei eingeblendeten Preisen.
+
+Im Schülermodus verwenden Wochenplan, Vorlesefunktion und Buchungsdialog den gewählten Anzeigenamen, den Vornamen oder ein Kürzel aus dem Kontohash. Die App fügt die Anmeldekennung nicht hinzu. Wähle einen eindeutigen Anzeigenamen ohne persönliche Angaben.
 
 Die fünfstellige PIN schützt das Kontomenü. Beim Verlassen der App sperrt es sich im Schülermodus wieder. Die App verschlüsselt die PIN separat mit AES-GCM und einem Schlüssel im Android Keystore. PIN, Modus und Freigaben bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Die Freigaben gelten für alle Konten dieser Installation und bleiben bei einer PIN-Änderung erhalten.
 
@@ -58,5 +60,7 @@ Bei falschen PIN-Eingaben speichert die App die Anzahl der Fehlversuche, das End
 - „Aktives Konto abmelden“ beendet die lokale Sitzung und entfernt die gespeicherten Anmeldedaten. Wähle zusätzlich „Auch Pläne und Bewertungen dieses Kontos löschen“, um Plan, Archiv und lokale Kontoeinstellungen zu entfernen.
 - „Alle Konten abmelden“ beendet alle lokalen Sitzungen und entfernt die gespeicherten Anmeldedaten. Lokale Archive bleiben erhalten.
 - Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher der jeweiligen Installation löschen, auch PIN und Widget-Zuordnungen.
+
+Beim Abmelden speichert Mahlzeit vorübergehend den Kontohash oder eine Markierung für alle Konten. Damit bleiben abgemeldete Pläne und Widgets auch dann gesperrt, wenn das Speichern der Kontoauswahl fehlschlägt. Beim nächsten Start oder Anmelden versucht die App erneut, die lokale Abmeldung abzuschließen. Danach entfernt sie die Markierung.
 
 Keine dieser Aktionen storniert eine Bestellung oder löscht Daten beim Portal. Teile bei Fehlermeldungen keine Anmeldedaten, Portalantworten oder Screenshots mit persönlichen Angaben.

@@ -35,7 +35,7 @@ internal enum class Tip(val title: String, val body: String) {
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
     Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern, oder auf die kleinen Symbole für die Menükennzeichen. Mahlzeit entstand anhand einer Mensa. Bilder und die Zuordnung von Fisch, Fleisch oder vegetarischen Gerichten können regional abweichen. Prüfe Zutaten und Allergene im Original bei meinIBS."),
     Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
-    Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus, um Alternativen zu sehen. Prüfe Konto, Datum und Gericht vor dem Buchen. Standardmäßig bestätigst du noch einmal. Eine erfolgreiche Änderung wird kurz unten angezeigt. Bei „Status unklar“ die Aktion nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
+    Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus, um Alternativen zu sehen. Prüfe Konto, Datum und Gericht vor dem Buchen. Standardmäßig bestätigst du noch einmal. Bei eingeblendeten Preisen weist die App nach einer bestätigten Buchung auf geänderte Menüpreise hin. Bei „Status unklar“ die Aktion nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
 }
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {

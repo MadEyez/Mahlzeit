@@ -43,6 +43,14 @@ internal data class PlanAccess(val student: Boolean, val permissions: Set<Studen
 internal fun widgetAccounts(last: String?, student: Boolean, known: Set<String>): Set<String> =
     if (student) setOfNotNull(last) else setOfNotNull(last) + known
 
+// Use the same fallback offline, where only the login hash is available.
+// The PIN-protected account picker must distinguish even identical nicknames.
+internal fun studentAccountLabel(label: String, id: String, distinguish: Boolean = false): String {
+    val shortId = id.take(6).uppercase()
+    if (label.isBlank() || accountId(label) == id) return "Konto $shortId"
+    return if (distinguish) "$label · $shortId" else label
+}
+
 // Portal messages and block reasons can include financial details.
 internal fun Week.studentView(permissions: Set<StudentPermission> = defaultPermissions) = copy(
     balance = balance.takeIf { StudentPermission.BALANCE in permissions },
