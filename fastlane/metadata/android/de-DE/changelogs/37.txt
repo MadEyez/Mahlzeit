@@ -1,0 +1,5 @@
+Kann Mahlzeit beim Abmelden die Kontoauswahl nicht speichern, bleiben Plan und Widgets auch nach einem Neustart gesperrt. Im Schülermodus bleibt die Anmeldekennung verborgen.
+
+Ändert sich der Menüpreis bei der Nachprüfung, siehst du bei eingeblendeten Preisen einen Hinweis im Plan. Die Buchung ist bestätigt. Prüfe den Preis im Portal.
+
+Für die Verbindung zu meinIBS gelten strengere TLS- und Zertifikatsprüfungen.

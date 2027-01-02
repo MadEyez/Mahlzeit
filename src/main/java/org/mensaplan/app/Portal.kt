@@ -9,6 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 val berlin = ZoneId.of("Europe/Berlin")
 fun today() = LocalDate.now(berlin)
@@ -86,7 +87,16 @@ data class Outcome(val week: Week, val status: ChangeStatus, val priceChanged: B
 
 class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/skitbs_mobile/v1/",
              builder: OkHttpClient.Builder = OkHttpClient.Builder()) {
-    private val http = builder.callTimeout(15, TimeUnit.SECONDS)
+    private val http = builder.apply {
+        val url = base.toHttpUrl()
+        if (url.isHttps) {
+            connectionSpecs(listOf(ConnectionSpec.RESTRICTED_TLS))
+            addNetworkInterceptor(PortalTls)
+        } else {
+            // Only local MockWebServer tests use HTTP.
+            require(url.host in setOf("localhost", "127.0.0.1", "::1"))
+        }
+    }.callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
     // Stop even protocol-level follow-ups (e.g. 503 with Retry-After: 0).
     private val write = http.newBuilder().addNetworkInterceptor { chain ->

@@ -21,6 +21,12 @@ dass nur dieser Emulator verbunden ist. Dann die Tests ausführen.
 ./gradlew connectedDebugAndroidTest
 ```
 
+### TLS für den Portalzugriff prüfen
+
+`./gradlew testDebugUnitTest --tests '*PortalTlsTest'` prüft die Verbindung mit einem lokalen MockWebServer und zur Laufzeit erzeugten Testzertifikaten. Dabei wird keine Verbindung zu meinIBS aufgebaut. Die zusätzliche Bibliothek `okhttp-tls` wird nur für JVM-Tests benötigt.
+
+Bei Änderungen an OkHttp oder der TLS-Konfiguration prüfe auch die [Vorgaben für den Portalzugriff](src/main/java/org/mensaplan/app/Portal.kt) und die [Prüfung der Zertifikatskette](src/main/java/org/mensaplan/app/PortalTls.kt). Die Prüfungen für Hostnamen und Vertrauenskette müssen aktiv bleiben. Bei einem abgelehnten Zertifikat darf der Testserver keine Anmeldedaten erhalten.
+
 ## Statische Analyse
 
 Führe Android Lint für beide Build-Varianten aus. Die HTML- und XML-Berichte liegen unter `build/reports/` und heißen `lint-results-debug.*` und `lint-results-release.*`. [Android Lint](https://developer.android.com/studio/write/lint)

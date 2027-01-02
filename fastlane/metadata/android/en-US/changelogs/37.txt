@@ -1,0 +1,5 @@
+If Mahlzeit cannot save the account selection when you sign out, the meal plan and widgets stay locked even after a restart. Student mode hides the login ID.
+
+If the price changes when Mahlzeit verifies a booking, a notice appears in the plan when prices are visible. Your booking is confirmed. Check the price in the portal.
+
+Mahlzeit now applies stricter TLS and certificate checks when connecting to meinIBS.

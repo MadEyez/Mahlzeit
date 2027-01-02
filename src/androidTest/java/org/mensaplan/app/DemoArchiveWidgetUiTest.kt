@@ -15,7 +15,6 @@ import android.widget.TextView
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityWindowInfo
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,32 +42,7 @@ class DemoArchiveWidgetUiTest {
         }
     }
 
-    private fun allNodes(): List<AccessibilityNodeInfo> {
-        val list = mutableListOf<AccessibilityNodeInfo>()
-        val appWindows = ui.windows
-            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .sortedByDescending { (if (it.isActive) 10_000 else 0) + (if (it.isFocused) 5_000 else 0) + it.layer }
-        val roots = buildList {
-            for (window in appWindows) {
-                val root = window.root
-                if (root != null && none { it == root }) add(root)
-            }
-            ui.rootInActiveWindow?.let { active -> if (none { it == active }) add(active) }
-        }
-        if (roots.isEmpty()) {
-            try { ui.waitForIdle(100, 500) } catch (_: Exception) {}
-        }
-        for (root in roots) {
-            val queue = ArrayDeque<AccessibilityNodeInfo>()
-            queue.add(root)
-            while (queue.isNotEmpty()) {
-                val node = queue.removeFirst()
-                list.add(node)
-                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
-            }
-        }
-        return list
-    }
+    private fun allNodes() = ui.demoNodes()
 
     private fun labelsOf(node: AccessibilityNodeInfo) =
         listOfNotNull(node.text?.toString(), node.contentDescription?.toString()).filter { it.isNotBlank() }
@@ -84,24 +58,13 @@ class DemoArchiveWidgetUiTest {
         return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
-    private fun verticalScroll(nodes: List<AccessibilityNodeInfo>, down: Boolean) {
-        val action = if (down) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
-        val target = nodes.lastOrNull { node ->
-            node.isScrollable && node.actionList.any { it.id == action.id }
-        }
-        if (target != null) {
-            target.performAction(action.id)
-        } else {
-            nodes.lastOrNull { it.isScrollable }?.performAction(
-                if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-                else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            )
-        }
-    }
-
-    private fun waitForText(timeoutMs: Long = 10_000L, predicate: (String) -> Boolean): AccessibilityNodeInfo {
+    private fun waitForText(
+        timeoutMs: Long = 10_000L,
+        scrollDown: Boolean = false,
+        predicate: (String) -> Boolean
+    ): AccessibilityNodeInfo {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        var lastScroll = 0L
         while (SystemClock.elapsedRealtime() < deadline) {
             val nodes = allNodes()
             if (dismissTour(nodes)) {
@@ -110,6 +73,11 @@ class DemoArchiveWidgetUiTest {
             }
             val found = nodes.firstOrNull { it.isVisibleToUser && labelsOf(it).any(predicate) }
             if (found != null) return found
+            val now = SystemClock.elapsedRealtime()
+            if (scrollDown && now - lastScroll >= 650L) {
+                verticalScroll(nodes, down = true)
+                lastScroll = now
+            }
             SystemClock.sleep(100)
         }
         error("Node not found. Visible texts: " + visibleTexts().distinct())
@@ -142,7 +110,7 @@ class DemoArchiveWidgetUiTest {
             } else {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastScroll >= 650L) {
-                    if (label == "Widget-Vorschau öffnen") {
+                    if (label in listOf("Widget-Vorschau öffnen", "Heute", "Ben")) {
                         verticalScroll(nodes, down = false)
                         lastScroll = now
                     } else if (scrollDown) {
@@ -183,9 +151,9 @@ class DemoArchiveWidgetUiTest {
             // tree after scrolling, even if Android cached the preceding page.
             val deadline = SystemClock.elapsedRealtime() + 30_000L
             while (true) {
-                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
+                val nodes = allNodes()
                 val window = ui.rootInActiveWindow?.windowId
-                val dialog = allNodes().filter { it.windowId == window }
+                val dialog = nodes.filter { it.windowId == window }
                 if (dialog.any { it.isVisibleToUser && labelsOf(it).any { text -> text.contains("Keine dieser Aktionen") } }) break
                 check(SystemClock.elapsedRealtime() < deadline) { "End of privacy policy not reachable" }
                 verticalScroll(dialog, down = true)
@@ -262,7 +230,6 @@ class DemoArchiveWidgetUiTest {
             click("Import testen")
             click("Offline importieren")
             waitForText { it.contains("2 Beispielwochen hinzugefügt") }
-            if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
             click("Demo-Archiv öffnen")
             click("Archiv · KW 14", exact = false, scrollDown = true)
             waitForText { it.contains("Demo-Archiv · Vergangene Woche") }
@@ -361,7 +328,8 @@ class DemoArchiveWidgetUiTest {
 
             // Switch to Ben while staying on archive week KW 17.
             click("Ben")
-            waitForText { it.contains("Rinderhacksteak") }
+            waitForText { it.startsWith("Ben · Offline-Demo") && it.contains("Guthaben unbekannt") }
+            waitForText(scrollDown = true) { it.contains("Rinderhacksteak") }
 
             // Return to current demo week (KW 18) via WeekBar "Heute" and switch back to Mia.
             click("Heute")
@@ -370,7 +338,7 @@ class DemoArchiveWidgetUiTest {
             waitForText { it.contains("Guthaben 24,50") }
 
             click("Widget-Vorschau öffnen")
-            waitForText { it == "Keine Bestellung" }
+            waitForText(scrollDown = true) { it == "Keine Bestellung" }
             assertFalse(visibleTexts().any { it.contains("Kartoffelgratin") || it.contains("Salatteller") })
             click("Schließen", scrollDown = true)
             waitUntilGone("Widget-Vorschau (Demo)")
@@ -385,12 +353,13 @@ class DemoArchiveWidgetUiTest {
             click("Widget-Vorschau öffnen")
             waitForText { it == "Widget-Vorschau (Demo)" }
             waitForText { it == app.getString(R.string.widget_today) }
-            waitForText { it == app.getString(R.string.widget_days) }
             waitForText { it == "Heute · Mia" }
-            waitForText { it.contains("Morgen · 30.04.") }
-            val miaWidgetTexts = visibleTexts()
-            assertTrue(miaWidgetTexts.any { it.contains("Linsencurry") })
-            assertTrue(miaWidgetTexts.any { it.contains("Kartoffelgratin") })
+            waitForText { it.contains("Linsencurry") }
+            val todayTexts = visibleTexts()
+            waitForText(scrollDown = true) { it == app.getString(R.string.widget_days) }
+            waitForText(scrollDown = true) { it.contains("Morgen · 30.04.") }
+            waitForText(scrollDown = true) { it.contains("Kartoffelgratin") }
+            val miaWidgetTexts = todayTexts + visibleTexts()
             assertFalse(miaWidgetTexts.any { it.contains("€") })
             assertFalse(miaWidgetTexts.any { it.contains("Keine Bestellung") })
 
@@ -402,7 +371,8 @@ class DemoArchiveWidgetUiTest {
             }
             waitForText { it == "Heute · Ben" }
             waitForText { it.contains("Gemüserisotto") }
-            waitForText { it.contains("Salatteller") }
+            assertFalse(visibleTexts().any { it.contains("€") })
+            waitForText(scrollDown = true) { it.contains("Salatteller") }
             assertFalse(visibleTexts().any { it.contains("€") })
 
             click("Schließen", scrollDown = true)
@@ -605,7 +575,6 @@ class DemoArchiveWidgetUiTest {
                     PlanStore(app, b).put("alias", "Beta Neu")
                     settings.edit().putString("last", b).commit()
                     scenario.moveToState(Lifecycle.State.RESUMED)
-                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                     waitForText { it == "Beta Neu · aktiv" }
                     waitForText { it == "Review Alpha" }
                     assertFalse(visibleTexts().any { it == "Review Beta" || it == "Review Alpha · aktiv" })
@@ -614,7 +583,6 @@ class DemoArchiveWidgetUiTest {
                     scenario.moveToState(Lifecycle.State.CREATED)
                     assertTrue(settings.saveStudentMode(true))
                     scenario.moveToState(Lifecycle.State.RESUMED)
-                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                     waitForText { it == "Beta Neu · aktiv" }
                     waitUntilGone("Review Alpha")
 
@@ -622,7 +590,6 @@ class DemoArchiveWidgetUiTest {
                     scenario.moveToState(Lifecycle.State.CREATED)
                     assertTrue(settings.saveStudentMode(false))
                     scenario.moveToState(Lifecycle.State.RESUMED)
-                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                     waitForText { it == "Beta Neu · aktiv" }
                     waitForText { it == "Review Alpha" }
 
@@ -631,7 +598,6 @@ class DemoArchiveWidgetUiTest {
                     settings.edit().remove("last").commit()
                     app.removeWidgetAccount(null, all = true)
                     scenario.moveToState(Lifecycle.State.RESUMED)
-                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                     waitForText { it == "Demo · Mia" }
                     assertFalse(visibleTexts().any { it.contains("Review Alpha") || it.contains("Beta Neu") })
 
@@ -640,7 +606,6 @@ class DemoArchiveWidgetUiTest {
                     settings.edit().putString("last", b).commit()
                     widgets.edit().putStringSet("accounts", setOf(b)).commit()
                     scenario.moveToState(Lifecycle.State.RESUMED)
-                    if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                     waitForText { it == "Beta Neu · aktiv" }
                     click("Beta Neu · aktiv")
                     waitForScenarioDestroyed(scenario)
@@ -749,7 +714,6 @@ class DemoArchiveWidgetUiTest {
                 waitForText { it == "Bestellen?" }
                 scenario.moveToState(Lifecycle.State.CREATED)
                 scenario.moveToState(Lifecycle.State.RESUMED)
-                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                 waitUntilGone("Bestellen?")
                 waitForText { it.startsWith("Bestellen · 3,90") }
 
@@ -758,7 +722,6 @@ class DemoArchiveWidgetUiTest {
                 waitForText { it == "Bestellen?" }
                 scenario.moveToState(Lifecycle.State.STARTED)
                 scenario.moveToState(Lifecycle.State.RESUMED)
-                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                 waitUntilGone("Bestellen?")
                 waitForText { it.startsWith("Bestellen · 3,90") }
 
@@ -768,7 +731,6 @@ class DemoArchiveWidgetUiTest {
                 app.startActivity(Intent(app, MainActivity::class.java)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-                if (android.os.Build.VERSION.SDK_INT >= 33) ui.clearCache()
                 waitUntilGone("Bestellen?")
                 waitForText { it.contains("Guthaben 18,30") }
 

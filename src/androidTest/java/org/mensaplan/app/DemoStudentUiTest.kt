@@ -6,7 +6,6 @@ import android.app.Application
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,32 +21,7 @@ class DemoStudentUiTest {
         }
     }
 
-    private fun allNodes(): List<AccessibilityNodeInfo> {
-        val list = mutableListOf<AccessibilityNodeInfo>()
-        val appWindows = ui.windows
-            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .sortedByDescending { (if (it.isActive) 10_000 else 0) + (if (it.isFocused) 5_000 else 0) + it.layer }
-        val roots = buildList {
-            for (window in appWindows) {
-                val root = window.root
-                if (root != null && none { it == root }) add(root)
-            }
-            ui.rootInActiveWindow?.let { active -> if (none { it == active }) add(active) }
-        }
-        if (roots.isEmpty()) {
-            try { ui.waitForIdle(100, 500) } catch (_: Exception) {}
-        }
-        for (root in roots) {
-            val queue = ArrayDeque<AccessibilityNodeInfo>()
-            queue.add(root)
-            while (queue.isNotEmpty()) {
-                val node = queue.removeFirst()
-                list.add(node)
-                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
-            }
-        }
-        return list
-    }
+    private fun allNodes() = ui.demoNodes()
 
     private fun labelsOf(node: AccessibilityNodeInfo) =
         listOfNotNull(node.text?.toString(), node.contentDescription?.toString()).filter { it.isNotBlank() }
@@ -74,22 +48,6 @@ class DemoStudentUiTest {
             SystemClock.sleep(100)
         }
         error("Node not found. Visible texts: " + visibleTexts().distinct())
-    }
-
-    private fun verticalScroll(nodes: List<AccessibilityNodeInfo>, down: Boolean) {
-        val action = if (down) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
-        val target = nodes.lastOrNull { node ->
-            node.isScrollable && node.actionList.any { it.id == action.id }
-        }
-        if (target != null) {
-            target.performAction(action.id)
-        } else {
-            nodes.lastOrNull { it.isScrollable }?.performAction(
-                if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-                else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            )
-        }
     }
 
     private fun click(label: String, exact: Boolean = true) {
@@ -161,7 +119,8 @@ class DemoStudentUiTest {
         while (SystemClock.elapsedRealtime() < deadline) {
             val nodes = allNodes()
             val texts = nodes.filter { it.isVisibleToUser }.flatMap(::labelsOf)
-            val sheetOpen = "Schülermodus (Demo)" in texts
+            // The sheet may still be scrolled to the rights button after saving.
+            val sheetOpen = "Schülermodus (Demo)" in texts || "Rechte im Schülermodus" in texts
             if (!sheetOpen && texts.any { it in planMarkers }) return
             val now = SystemClock.elapsedRealtime()
             if (sheetOpen && now - lastAction >= 1_200L) {
